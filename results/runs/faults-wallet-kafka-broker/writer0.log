@@ -1,0 +1,28 @@
+19:51:39.259668 [w0] assigned p1 from offset 0
+19:51:39.260437 [w0] assigned p2 from offset 0
+19:51:39.261383 [w0] assigned p5 from offset 0
+19:51:39.262096 [w0] assigned p6 from offset 0
+19:51:54.097394 [w0] lost p1
+19:51:54.097423 [w0] lost p2
+19:51:54.097425 [w0] lost p5
+19:51:54.097426 [w0] lost p6
+19:51:54.097455 [w0] fetch error /0: unable to join group session: unable to dial: dial tcp 127.0.0.1:9092: connect: connection refused
+19:51:54.620838 [w0] fetch error /0: unable to join group session: unable to dial: dial tcp 127.0.0.1:9092: connect: connection refused
+19:51:55.154206 [w0] fetch error /0: unable to join group session: unable to dial: dial tcp 127.0.0.1:9092: connect: connection refused
+19:51:56.089500 [w0] assigned p4 from offset 4202
+19:51:56.089784 [w0] assigned p5 from offset 4063
+19:51:56.090031 [w0] assigned p6 from offset 4111
+19:51:56.090258 [w0] assigned p7 from offset 4315
+19:51:56.090495 [w0] assigned p0 from offset 4313
+19:51:56.090778 [w0] assigned p1 from offset 4125
+19:51:56.090973 [w0] assigned p2 from offset 4349
+19:51:56.091164 [w0] assigned p3 from offset 4224
+19:51:56.591956 [w0] revoked p4
+19:51:56.591973 [w0] revoked p7
+19:51:56.592067 [w0] revoked p6
+19:51:56.592070 [w0] revoked p5
+19:52:51.259807 [w0] stopped: applied=16335 batches=1645 fenced=0
+19:52:51.259965 [w0] revoked p0
+19:52:51.259973 [w0] revoked p1
+19:52:51.259976 [w0] revoked p2
+19:52:51.259977 [w0] revoked p3

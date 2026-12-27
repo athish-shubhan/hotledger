@@ -1,0 +1,187 @@
+{
+  "config": {
+    "Design": "condupdate",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 10000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.02,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "",
+    "Out": "results/runs/mutant-auction-condupdate-snapshot",
+    "Self": "bin/hotledger",
+    "Mutant": "snapshot",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": true,
+    "AuctionPlan": {
+      "N": 50,
+      "Hot": 70000000000,
+      "OtherMin": 70000000000,
+      "OtherMax": 130000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 22868,
+    "dup_ops": 409,
+    "results": {
+      "bid:applied": 7543,
+      "bid:rejected": 13494,
+      "read:ok": 2240
+    },
+    "elapsed_sec": 10.009351677,
+    "throughput_ops_per_sec": 2283.6,
+    "latency_ms": {
+      "max": 371.672732,
+      "p50": 8.656332,
+      "p95": 52.098832,
+      "p99": 118.882073,
+      "p999": 202.397922
+    },
+    "read_latency_ms": {
+      "max": 149.221736,
+      "p50": 3.1936,
+      "p95": 10.913904,
+      "p99": 15.487773,
+      "p999": 25.0633
+    },
+    "retries": 0
+  },
+  "check": {
+    "ops": 0,
+    "results": null,
+    "dup_submissions": 0,
+    "applied_transfers": 0,
+    "recorded_rejections": 0,
+    "violations": null,
+    "ok": false
+  },
+  "fault_log": null,
+  "cpu": {
+    "server_cpu_sec": 14.22,
+    "client_cpu_sec": 2.637849,
+    "ops": 23277,
+    "server_cpu_sec_per_million_ops": 610.9034669416162,
+    "client_cpu_sec_per_million_ops": 113.32426859131333
+  },
+  "auction_check": {
+    "ops": 23277,
+    "bids": 21037,
+    "reads": 2240,
+    "results": {
+      "bid:applied": 7543,
+      "bid:rejected": 13494,
+      "read:ok": 2240
+    },
+    "dup_submissions": 409,
+    "accepted_bids": 7395,
+    "recorded_rejections": 13233,
+    "closed_rejections": 0,
+    "deadline_extensions": 0,
+    "lin_auctions_checked": 50,
+    "lin_ok": 37,
+    "lin_illegal_auctions": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      14,
+      15
+    ],
+    "lin_ops_checked": 22868,
+    "lin_seconds": 0.016372047,
+    "porcupine_auctions_checked": 48,
+    "porcupine_ops_checked": 9611,
+    "porcupine_ok": 37,
+    "porcupine_illegal_auctions": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      14,
+      15
+    ],
+    "porcupine_timeouts": 0,
+    "porcupine_skipped_too_concurrent": 2,
+    "porcupine_seconds": 0.059117323,
+    "violations": [
+      {
+        "invariant": "A2 deadline rule",
+        "count": 3163,
+        "examples": [
+          "auction 1: bid 1099511627839 of 26 accepted below the minimum 27",
+          "auction 1: bid 1099511627908 of 32 accepted below the minimum 33",
+          "auction 1: bid 1099511627912 of 36 accepted below the minimum 37",
+          "auction 1: bid 1099511627929 of 36 accepted below the minimum 37",
+          "auction 1: bid 1099511627893 of 36 accepted below the minimum 37"
+        ]
+      },
+      {
+        "invariant": "A8 linearizable",
+        "count": 13,
+        "examples": [
+          "auction 1 (9756 ops): accepted bid 26 by 26486 (received 1793260140462735 us) cannot follow state high 26 deadline 1793260210367588: the rules give {Accepted:false Reason:low TsUs:1793260140462735 High:26}",
+          "auction 2 (3501 ops): accepted bid 16 by 28910 (received 1793260140534965 us) cannot follow state high 16 deadline 1793260210367588: the rules give {Accepted:false Reason:low TsUs:1793260140534965 High:16}",
+          "auction 3 (1857 ops): accepted bid 156 by 24374 (received 1793260142116569 us) cannot follow state high 156 deadline 1793260255370727: the rules give {Accepted:false Reason:low TsUs:1793260142116569 High:156}",
+          "auction 4 (1183 ops): accepted bid 33 by 97632 (received 1793260140724815 us) cannot follow state high 33 deadline 1793260259422191: the rules give {Accepted:false Reason:low TsUs:1793260140724815 High:33}",
+          "auction 5 (923 ops): accepted bid 21 by 81912 (received 1793260140814902 us) cannot follow state high 21 deadline 1793260210521946: the rules give {Accepted:false Reason:low TsUs:1793260140814902 High:21}"
+        ]
+      },
+      {
+        "invariant": "A8 linearizable (Porcupine)",
+        "count": 11,
+        "examples": [
+          "auction 3: 1857 operations, no linearization exists",
+          "auction 4: 1183 operations, no linearization exists",
+          "auction 5: 923 operations, no linearization exists",
+          "auction 6: 678 operations, no linearization exists",
+          "auction 7: 529 operations, no linearization exists"
+        ]
+      }
+    ],
+    "ok": false
+  },
+  "ok": false
+}

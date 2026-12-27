@@ -91,6 +91,7 @@ func TestNegativeAndPhantomAndDupRecord(t *testing.T) {
 		model.AppliedTransfer{ID: 9, Src: 3, Dst: 6, Amount: 1, Applied: true})
 	// viewer 1 starts with 50 or 1000 depending on hash; force negative:
 	st.Balances[2] = -1
+	st.Negative = map[int64]string{2: "account 2 balance -1"}
 	r := Check(l, []history.Op{op(1, 1, 5, 60, "applied")}, st)
 	for _, inv := range []string{"I2 non-negative", "I3 at-most-once", "I5 no phantoms"} {
 		if !has(r, inv) {
@@ -105,5 +106,71 @@ func TestEnqueuedLostAndInconsistentReplies(t *testing.T) {
 	r := Check(l, ops, st)
 	if !has(r, "I8 enqueued => decided") || !has(r, "I9 consistent replies") {
 		t.Fatalf("not caught:\n%s", r)
+	}
+}
+
+func count(r Report, inv string) int {
+	for _, v := range r.Violations {
+		if v.Invariant == inv {
+			return v.Count
+		}
+	}
+	return 0
+}
+
+// A snapshot lists a negative account once, however many of its slots are below zero.
+func TestNegativeAccountCountedOnce(t *testing.T) {
+	st := apply()
+	st.Balances[1], st.Balances[2] = -1, -1
+	st.Negative = map[int64]string{1: "account 1 slot 0", 2: "account 2 slot 3"}
+	if n := count(Check(l, nil, st), "I2 non-negative"); n != 2 {
+		t.Fatalf("2 negative accounts counted as %d", n)
+	}
+}
+
+func TestLostIDCountedOncePerID(t *testing.T) {
+	lost := op(1, 1, 5, 1, "enqueued")
+	if n := count(Check(l, []history.Op{lost, lost}, apply()), "I8 enqueued => decided"); n != 1 {
+		t.Fatalf("one id sent twice counted as %d", n)
+	}
+	st := apply(model.AppliedTransfer{ID: 2, Src: 1, Dst: 5, Amount: 1, Applied: true})
+	no := op(2, 1, 5, 1, "rejected")
+	if n := count(Check(l, []history.Op{no, no}, st), "I7 rejected => absent"); n != 1 {
+		t.Fatalf("one id sent twice counted as %d", n)
+	}
+}
+
+// The two requests no design may apply, as workload cases: the books still balance for the first, so only the
+// request itself gives it away; the second is what a row lock design does to a transfer to itself.
+func TestAppliedInvalidTransfer(t *testing.T) {
+	backwards := model.AppliedTransfer{ID: 1, Src: 1, Dst: 5, Amount: -5, Applied: true}
+	r := Check(l, []history.Op{op(1, 1, 5, -5, "applied")}, apply(backwards))
+	if count(r, "I5 no phantoms") != 1 || len(r.Violations) != 1 {
+		t.Fatalf("negative amount:\n%s", r)
+	}
+	st := apply()
+	st.Transfers = []model.AppliedTransfer{{ID: 1, Src: 1, Dst: 1, Amount: 5, Applied: true}}
+	st.Balances[1] += 5
+	r = Check(l, []history.Op{op(1, 1, 1, 5, "applied")}, st)
+	for _, inv := range []string{"I5 no phantoms", "I4 reconciliation", "I1 conservation"} {
+		if !has(r, inv) {
+			t.Fatalf("self transfer: %s not caught:\n%s", inv, r)
+		}
+	}
+}
+
+func TestOversoldAndFalseRejection(t *testing.T) {
+	inv := model.Layout{Viewers: 2, Creators: 2, Sem: model.SemInventory, Stock: 5, HotStock: 3}
+	sku := inv.Creator(0)
+	st := model.State{
+		Balances:  map[int64]int64{1: 4, 2: 0, 3: -1, 4: 3, 5: 0},
+		Transfers: []model.AppliedTransfer{{ID: 1, Src: sku, Dst: 1, Amount: 4, Applied: true}},
+	}
+	if r := Check(inv, nil, st); !has(r, "I10 sold <= stock") {
+		t.Fatalf("oversell not caught:\n%s", r)
+	}
+	st = model.State{Balances: map[int64]int64{3: 3, 4: 3}, Transfers: []model.AppliedTransfer{{ID: 2, Src: sku, Dst: 1, Amount: 1}}}
+	if r := Check(inv, nil, st); !has(r, "I11 no false rejection") {
+		t.Fatalf("false rejection not caught:\n%s", r)
 	}
 }

@@ -5,6 +5,7 @@ package history
 import (
 	"bufio"
 	"encoding/json"
+	"fmt"
 	"os"
 	"sync"
 
@@ -18,8 +19,9 @@ type Op struct {
 	Src      int64  `json:"src"`
 	Dst      int64  `json:"dst"`
 	Amount   int64  `json:"amt"`
-	Invoke   int64  `json:"t0"` // unix nanos, intended start (open loop) or actual start
-	Complete int64  `json:"t1"` // unix nanos
+	Invoke   int64  `json:"t0"`            // unix nanos: when the first attempt was really sent
+	Due      int64  `json:"due,omitempty"` // open loop: when the request was scheduled; latency counts from here
+	Complete int64  `json:"t1"`            // unix nanos
 	Result   string `json:"res"`
 	Attempts int    `json:"att"`
 	Dup      bool   `json:"dup,omitempty"` // a deliberate duplicate submission of an earlier id
@@ -81,15 +83,18 @@ func Read(paths ...string) ([]Op, error) {
 		}
 		sc := bufio.NewScanner(f)
 		sc.Buffer(make([]byte, 1<<20), 1<<20)
+		var bad error
 		for sc.Scan() {
-			var op Op
-			if err := json.Unmarshal(sc.Bytes(), &op); err != nil {
-				// A client killed with -9 can leave a torn last line. Skip it:
-				// that op's outcome is unknown to us, which is the same as the
-				// client never recording it.
-				continue
+			// A client killed with -9 can leave a torn last line: that op's outcome is unknown, the same as
+			// never recorded. A bad line anywhere else is a damaged history.
+			if bad != nil {
+				f.Close()
+				return nil, fmt.Errorf("%s: %w", p, bad)
 			}
-			ops = append(ops, op)
+			var op Op
+			if bad = json.Unmarshal(sc.Bytes(), &op); bad == nil {
+				ops = append(ops, op)
+			}
 		}
 		f.Close()
 		if err := sc.Err(); err != nil {

@@ -60,9 +60,11 @@ an idempotency key; a read returns the current high and deadline.
   `receive time + window`, never past the auction's hard end.
 
 The receive time is stamped by the system, not by the client (a client clock
-cannot be trusted for a deadline). Where it is stamped matters, and it differs
-by design (section 3): a bid that waits in a queue before it is stamped can
-miss a deadline its bidder made.
+cannot be trusted for a deadline). It is stamped in decision order (section 3),
+so once a bid is refused as `closed` no later decision can carry an earlier
+time. The price: a bid that waits for a lock past the deadline is late.
+Designs 1 and 2 used to stamp before the wait, which let a lower bid win after
+a higher one was refused as closed. The saved auction results predate the fix.
 
 Skew runs place every deadline after the run (pure contention on a
 max-register). Burst runs close the two hot auctions at 22 s, inside the burst,
@@ -87,11 +89,11 @@ checker uses.
 
 | design | wallet | inventory | auction | where the auction receive time is stamped |
 |---|---|---|---|---|
-| 1 row lock (Postgres, MySQL) | yes | yes | yes | transaction start, after waiting for a connection |
-| 2 conditional update (Postgres, MySQL) | yes | yes | yes | statement start, after waiting for a connection |
+| 1 row lock (Postgres, MySQL) | yes | yes | yes | Postgres `clock_timestamp()` / MySQL `SYSDATE(6)`, after the row lock |
+| 2 conditional update (Postgres, MySQL) | yes | yes | yes | the same, after the row lock |
 | 3 escrow | yes | yes (+ sold-out hint) | no: a maximum cannot be split into slots | |
 | 4 Redis Lua + async log | yes | yes | yes | Redis `TIME` inside the script |
-| 5 Kafka single writer | yes (async) | yes (async) | yes (waits for the writer's reply) | the API tier, before producing |
+| 5 Kafka single writer | yes (async) | yes (async) | yes (waits for the writer's reply) | the broker's append time (`LogAppendTime`) |
 | 6 TigerBeetle | yes | yes | no: no compare-against-current-high primitive | |
 
 ### 1. Row lock (`rowlock`, `mysql-rowlock`)
@@ -129,7 +131,9 @@ WITH deb  AS (UPDATE accounts SET balance = balance - $amt
 SELECT applied FROM ins
 ```
 
-One round trip and no read-modify-write in the application. The hot row is
+One statement and no read-modify-write in the application. (One round trip on
+MySQL; two with the Postgres driver used here, which first asks the server to
+prepare the statement.) The hot row is
 locked from the `UPDATE` until commit. The `INSERT` deliberately has no
 `ON CONFLICT DO NOTHING`: a duplicate must fail the whole statement so its
 debit and credit roll back. Adding `ON CONFLICT DO NOTHING` (a tempting fix
@@ -142,9 +146,9 @@ Under READ COMMITTED, a second transfer blocked on the hot row re-evaluates
 not a stale snapshot.
 
 MySQL has no data-modifying CTEs, so the MySQL version is a stored procedure
-(`xfer`, `place_bid`): conditional `UPDATE`, branch on `ROW_COUNT()`, insert
-the record, all in one call, with an `EXIT HANDLER` that rolls back and
-re-signals so a duplicate key aborts the whole transfer.
+(`xfer`, `place_bid`), all in one call. `xfer` inserts the record first: a
+`CONTINUE HANDLER` for a duplicate key rolls back before any balance moves;
+otherwise it runs the conditional debit and, if `ROW_COUNT()` is 1, the credit.
 
 For auctions the statement updates the auction row only if the bid beats the
 high and the deadline has not passed, computing the extended deadline in SQL,
@@ -163,7 +167,7 @@ the balance, in the spirit of O'Neil's escrow method (1986):
   conditional statement whose `INSERT` only runs if the debit succeeded;
 - if no single slot can cover the debit, a **consolidation** transaction locks
   all 16 slots in slot order, decides against the true total (so there are no
-  false rejections), drains slots greedily and spreads the remainder evenly.
+  false rejections) and spreads the remainder evenly.
   That consolidation is the rebalancer.
 
 **Sold-out hint** (`-escrow-hint`). For an account that is only ever debited
@@ -189,8 +193,9 @@ and balances move only for rows actually inserted), then `XACK`s.
 
 The primary has an asynchronously replicated replica; a proxy plays the role
 of Sentinel. The failure window is the reason it is here: Redis acknowledges
-before the write exists anywhere else. The **reconciliation lag** (time from
-the client's answer to the Postgres commit) is reported as "apply latency".
+before the write exists anywhere else. The **reconciliation lag** (from the
+`XADD` to just before the apply transaction writes and commits, so without the
+write and the fsync) is reported as "apply latency".
 
 ### 5. Single writer per partition over Kafka (`kafka`)
 
@@ -225,20 +230,24 @@ Why offsets live in Postgres rather than in Kafka: Kafka transactions
 (`isolation.level=read_committed`, transactional offset commits) make a
 Kafka-to-Kafka pipeline exactly-once, but they cannot include a write to an
 external database. If the offset were committed to Kafka separately, a crash
-between the database commit and the offset commit would re-apply the batch.
+between the database commit and the offset commit would deliver the batch again,
+and only the unique id would stop it from being applied twice.
 Keeping the offset next to the data makes the batch and its position one
 atomic unit (the "transactional consumer" answer to the dual-write problem;
 the alternative, an outbox, solves the producer side). The id dedupe and the
-fence are defence in depth: either alone would have prevented a double apply
-in the zombie test.
+fence are defence in depth: for the gift wallet, either alone prevents a double
+apply. The tests in
+`internal/writer/crash_test.go` turn each off in turn, kill a real writer at
+every step of a batch, and let the checker judge the result.
 
 **Auctions** need an answer, not "enqueued": a bidder must know at once
-whether the bid stands. The API tier stamps the receive time, produces the bid
-keyed by auction, and waits for the writer's decision on a `bid-replies`
+whether the bid stands. The API tier produces the bid keyed by auction, and waits for the writer's decision on a `bid-replies`
 topic. The writer replies after its Postgres commit; if it dies in between,
 the client times out and resends the same bid id, and the writer answers with
-the recorded decision. Because the receive time is stamped before the queue,
-a bid that waits behind the burst is still judged by when it arrived.
+the recorded decision. The receive time is the broker's append time, which
+follows log order; on a topic without `LogAppendTime` the writer retries and never moves past the
+batch. A bid
+is judged by when it reached the log, not by when the writer got to it.
 
 The broker in this repo is franz-go's `kfake`, a Kafka-wire-protocol broker
 written for testing (persistent with `-data`, fsync per produce). It is not
@@ -258,7 +267,7 @@ batches concurrent requests into one message.
 ## 4. Correctness harness
 
 Each client records one JSON line per operation: id, operands, invoke and
-complete time (the due time in open-loop runs), result (`applied`,
+complete time (and, in open-loop runs, when the request was due), result (`applied`,
 `rejected`, `unknown`, `enqueued`; for bids also the receive time the system
 stamped and the high it saw), attempts, and whether it was a deliberate
 duplicate. After the run drains, the checker (`internal/checker`) reads the
@@ -273,7 +282,7 @@ record of decisions.
 | I2 | no account or escrow slot below zero (inventory: no oversell) | broken bound checks |
 | I3 | no idempotency key recorded twice | missing uniqueness |
 | I4 | every balance = initial + applied credits - applied debits | double applies that I1 misses (balanced but twice) |
-| I5 | every applied transfer was issued, with the same src/dst/amount | phantom or corrupted transfers |
+| I5 | every applied transfer was issued, with the same src/dst/amount, and has a positive amount and two different accounts | phantom, corrupted or invalid transfers |
 | I6 | acked "applied" means applied in the final state | lost acknowledged writes |
 | I7 | acked "rejected" means not applied | inconsistent replies |
 | I8 | "enqueued" means decided after drain | lost async requests |
@@ -286,13 +295,14 @@ record of decisions.
 | | invariant | catches |
 |---|---|---|
 | A1 | final high and leader are the highest accepted bid in the record | lost updates |
-| A2 | replaying accepted bids in receive order, each was received before the deadline in force and beat the high by the increment, and the extensions reproduce the final deadline exactly | wrong deadline or increment logic |
+| A2 | replaying accepted bids from the lowest amount up, each was received before the deadline in force and beat the high by the increment, and the extensions reproduce the final deadline exactly | wrong deadline or increment logic |
 | A3 | "accepted" to the client means accepted in the record, and "rejected" means not | lost acknowledged bids |
 | A4 | no bid id recorded twice | non-idempotent bids |
 | A5 | the stamped receive time lies inside the client's request interval | clock or stamping bugs |
 | A6 | every recorded bid was issued by a client with the same operands | phantoms |
 | A7 | one id never got both "accepted" and "rejected" | inconsistent replies |
 | A8 | the history of bids and reads on each auction is linearizable against `AuctionRules` | stale reads, decisions on stale state |
+| A9 | once a bid is refused as `closed`, the auction's high never changes | stamps out of decision order, which A8 accepts when the requests overlap |
 
 **Linearizability (A8).** Porcupine searches for a linearization of a
 concurrent history; the general problem is NP-complete, and on a hot auction
@@ -312,11 +322,14 @@ nothing about a bid and a wallet debit being atomic together), it is judged
 against the receive times the system itself stamped (A5 bounds them by the
 client's interval, but a design that stamps late is still linearizable), and
 it says nothing about liveness (a design that rejects every late bid as
-`closed` is correct). The burst table therefore also reports closed
-rejections of bids placed before the deadline.
+`closed` is correct). The burst table therefore also reports how many refused
+bids were due, and how many were really sent, before the deadline. In the saved
+results the checker used the due time as the start of the request, so its
+real-time check was looser there than it is now.
 
-The checker has unit tests for every invariant and is validated end to end
-with seeded bugs (section 6).
+Each of I1-I11 and A1-A9 has a hand-written history that breaks it
+(`checker_test.go`, `auction_test.go`, `linchain_test.go` for A8), and the
+checker is validated end to end with seeded bugs (section 6).
 
 ## 5. Faults
 
@@ -327,7 +340,7 @@ with seeded bugs (section 6).
 | network partition | TCP proxy stops moving bytes both ways for 4 s, then delivers the held bytes late | SQL designs, writers, TigerBeetle clients |
 | connection reset | proxy closes every client-database connection | SQL designs, TigerBeetle |
 | TigerBeetle kill -9 | restart from its data file | tigerbeetle |
-| writer kill -9 | mid-batch, restarted 3 s later | kafka |
+| writer kill -9 | at a fixed time, usually between batches, restarted 3 s later; the crash tests cover the steps inside a batch | kafka |
 | zombie writer | the writer parks on a fetched, unapplied batch; it is SIGSTOPped for 10 s (past its 6 s session timeout) and resumed, so it tries to apply a batch for partitions now owned by another writer | kafka |
 | rebalance | add a writer, remove it 4 s later | kafka |
 | broker kill -9 | restart from its data dir | kafka (separate run) |
@@ -337,7 +350,8 @@ with seeded bugs (section 6).
 
 Every fault scenario is one command line in `bench/run_all.sh` (`-faults
 pg-restart@6s,pg-partition@14s+4s,pg-reset@22s` and so on), so each is a
-reproducible script.
+reproducible script. A run fails if a scheduled process kill or restart did not happen; for
+partitions and writer kills nothing checks that work was under way.
 
 The partition is the important one for idempotency: a `COMMIT` that reaches
 the server while the reply is held leaves the client with an unknown outcome;
@@ -359,12 +373,15 @@ second debit.
 - **Throughput and latency.** Closed loop (64 clients, 30 s) measures
   saturation throughput and its latency. Open-loop burst runs send on a
   schedule (500 ops/s, then 5,000 ops/s for 10 s on two keys) and measure
-  latency from each request's due time, which avoids coordinated omission.
-- **Apply latency** for async designs: from the client's answer ("enqueued"
-  or Redis' reply) to the Postgres commit. For design 4 this is the
-  reconciliation lag.
+  latency from each request's due time, which avoids coordinated omission. The
+  generator has 128 workers, so with a slow design most of that time is spent
+  waiting for a free worker; new runs report the two parts separately.
+- **Apply latency** for async designs: from send (design 5) or `XADD`
+  (design 4) to just before the apply transaction writes and commits. It leaves
+  out that write and its fsync. For design 4 this is the reconciliation lag.
 - **Recovery after a crash**, from the client history: client outage (the
-  longest stretch with no successful completion in the 30 s after the crash,
+  longest stretch with no successful completion in the 30 s after the crash or
+  until the load ends; "never resumed" if there was none at all,
   including the 2 s the orchestrator waits before restarting), resume (from
   the restart to the first success of a request sent after it), and time
   until throughput is back to 90% of its pre-crash level.
@@ -381,9 +398,9 @@ What the measurements say, for a hot key on this hardware (numbers in
 
 | if you need | use | because | watch out for |
 |---|---|---|---|
-| a few hot rows, rules in SQL, one database | 2 conditional update | one round trip, about 2x row lock at every skew | still one row lock per hot key: a 10x burst queues for tens of seconds |
+| a few hot rows, rules in SQL, one database | 2 conditional update | one statement, about 2x row lock at every skew | still one row lock per hot key: a 10x burst queues for tens of seconds |
 | hot credits and bounded debits, Postgres only | 3 escrow | 16 slots: flat-ish across skew, fastest SQL design | debits larger than balance / slots take the 16-slot path; inventory needs the sold-out hint or the sell out is its slowest moment |
-| an ordered object (auction), SQL | 2 conditional update | decides against the locked row in one statement | receive time is stamped after the queue: under a sniping burst most late bids are refused as closed although their bidders were on time |
+| an ordered object (auction), SQL | 2 conditional update | decides against the locked row in one statement | when it cannot keep up, callers queue in front of it and their bids arrive after the deadline |
 | the lowest client latency, loss tolerable | 4 Redis Lua + async log | sub-20 ms p99 at every skew and in the burst | acknowledged writes vanish on failover, and the durable copy then diverges; not for money without compensation |
 | high throughput with durability, and async is fine | 5 Kafka single writer | skew does not matter (the hot row is written once per batch), throughput is set by the enqueue path; exactly-once by offset-in-the-same-transaction | a broker, writers, rebalances and fencing to operate; noisy on this box; auctions need a reply path, and a writer crash stops bidding for a session timeout |
 | a ledger and nothing else | 6 TigerBeetle | an order of magnitude more throughput and lowest CPU per op | one more system; fixed data model (no auction); one replica here |
@@ -408,8 +425,12 @@ What the measurements say, for a hot key on this hardware (numbers in
 - **TigerBeetle runs one replica**, not the six-replica cluster it is designed
   for; replication would add a network round trip per batch.
 - **Postgres defaults** apart from `max_connections = 200`; `synchronous_commit
-  = on` (an acknowledged commit is on disk). MySQL 8 with its defaults
-  (`innodb_flush_log_at_trx_commit = 1`, REPEATABLE READ unless stated).
+  = on` (an acknowledged commit is on disk). MySQL 8 with a 1 GB buffer pool and
+  600 connections, otherwise its defaults (`innodb_flush_log_at_trx_commit = 1`, REPEATABLE READ unless stated).
+- **Postgres and MySQL are not compared like for like.** MySQL had more memory
+  and one round trip per statement against two. The versions were not recorded.
+- **An idempotency key is not tied to its request.** The same key with another
+  amount gets the first answer. A payment API should refuse it.
 - **The async designs' client latency is enqueue latency.** Their apply
   latency is reported separately and is what a viewer would wait to see the
   gift on screen.

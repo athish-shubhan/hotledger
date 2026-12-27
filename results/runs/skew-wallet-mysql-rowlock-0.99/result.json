@@ -1,0 +1,93 @@
+{
+  "config": {
+    "Design": "mysql-rowlock",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 0.99,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 64,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.01,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "",
+    "Out": "results/runs/skew-wallet-mysql-rowlock-0.99",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 36685,
+    "dup_ops": 371,
+    "results": {
+      "applied": 35759,
+      "rejected": 1297
+    },
+    "elapsed_sec": 30.111932263,
+    "throughput_ops_per_sec": 1220.7,
+    "latency_ms": {
+      "max": 634.953675,
+      "p50": 10.457598,
+      "p95": 431.925916,
+      "p99": 510.96249,
+      "p999": 587.867425
+    },
+    "retries": 0
+  },
+  "check": {
+    "ops": 37056,
+    "results": {
+      "applied": 35759,
+      "rejected": 1297
+    },
+    "dup_submissions": 371,
+    "applied_transfers": 35401,
+    "recorded_rejections": 1284,
+    "violations": null,
+    "ok": true
+  },
+  "fault_log": null,
+  "cpu": {
+    "server_cpu_sec": 37.57,
+    "client_cpu_sec": 10.570138,
+    "ops": 37056,
+    "server_cpu_sec_per_million_ops": 1013.8708981001727,
+    "client_cpu_sec_per_million_ops": 285.24767918825563
+  },
+  "ok": true
+}

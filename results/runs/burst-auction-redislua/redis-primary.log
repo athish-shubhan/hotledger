@@ -1,0 +1,27 @@
+13549:C 29 Oct 2026 19:40:44.719 # oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+13549:C 29 Oct 2026 19:40:44.719 # Redis version=7.0.15, bits=64, commit=00000000, modified=0, pid=13549, just started
+13549:C 29 Oct 2026 19:40:44.719 # Configuration loaded
+13549:M 29 Oct 2026 19:40:44.719 * monotonic clock: POSIX clock_gettime
+13549:M 29 Oct 2026 19:40:44.719 # Warning: Could not create server TCP listening socket ::*:6390: unable to bind socket, errno: 97
+13549:M 29 Oct 2026 19:40:44.719 * Running mode=standalone, port=6390.
+13549:M 29 Oct 2026 19:40:44.719 # Server initialized
+13549:M 29 Oct 2026 19:40:44.719 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+13549:M 29 Oct 2026 19:40:44.721 * Creating AOF base file appendonly.aof.1.base.rdb on server start
+13549:M 29 Oct 2026 19:40:44.721 * Creating AOF incr file appendonly.aof.1.incr.aof on server start
+13549:M 29 Oct 2026 19:40:44.721 * Ready to accept connections
+13549:M 29 Oct 2026 19:40:44.733 * Replica 127.0.0.1:6391 asks for synchronization
+13549:M 29 Oct 2026 19:40:44.733 * Full resync requested by replica 127.0.0.1:6391
+13549:M 29 Oct 2026 19:40:44.733 * Replication backlog created, my new replication IDs are 'b5d3d031717dd337a636743f8486ec7d97ee1c30' and '0000000000000000000000000000000000000000'
+13549:M 29 Oct 2026 19:40:44.733 * Delay next BGSAVE for diskless SYNC
+13549:M 29 Oct 2026 19:40:49.742 * Starting BGSAVE for SYNC with target: replicas sockets
+13549:M 29 Oct 2026 19:40:49.743 * Background RDB transfer started by pid 13569
+13569:C 29 Oct 2026 19:40:49.779 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB
+13549:M 29 Oct 2026 19:40:49.779 # Diskless rdb transfer, done reading from pipe, 1 replicas still up.
+13549:M 29 Oct 2026 19:40:49.844 * Background RDB transfer terminated with success
+13549:M 29 Oct 2026 19:40:49.844 * Streamed RDB transfer with replica 127.0.0.1:6391 succeeded (socket). Waiting for REPLCONF ACK from slave to enable streaming
+13549:M 29 Oct 2026 19:40:49.844 * Synchronization with replica 127.0.0.1:6391 succeeded
+13549:M 29 Oct 2026 19:41:24.621 # Connection with replica 127.0.0.1:6391 lost.
+13549:signal-handler (1793263284) Received SIGTERM scheduling shutdown...
+13549:M 29 Oct 2026 19:41:24.776 # User requested shutdown...
+13549:M 29 Oct 2026 19:41:24.776 * Calling fsync() on the AOF file.
+13549:M 29 Oct 2026 19:41:24.776 # Redis is now ready to exit, bye bye...

@@ -1,0 +1,43 @@
+19:50:07.175923 [w1] assigned p5 from offset 0
+19:50:07.176758 [w1] assigned p6 from offset 0
+19:50:07.177413 [w1] assigned p7 from offset 0
+19:50:07.178074 [w1] assigned p4 from offset 0
+19:50:27.334390 [w1] assigned p0 from offset 1713
+19:50:27.335529 [w1] assigned p1 from offset 1624
+19:50:27.336653 [w1] assigned p2 from offset 1741
+19:50:27.337469 [w1] assigned p3 from offset 1630
+19:50:31.912862 [w1] revoked p7
+19:50:31.912878 [w1] revoked p6
+19:50:31.912880 [w1] revoked p4
+19:50:31.912882 [w1] revoked p5
+19:50:33.861406 [w1] p1 batch failed, retrying: driver: bad connection
+19:50:33.871214 [w1] p3 batch failed, retrying: driver: bad connection
+19:50:33.871283 [w1] p0 batch failed, retrying: driver: bad connection
+19:50:33.871315 [w1] p2 batch failed, retrying: driver: bad connection
+19:50:33.941948 [w1] p1 batch failed, retrying: read tcp 127.0.0.1:46676->127.0.0.1:15432: read: connection reset by peer
+19:50:33.949540 [w1] p0 batch failed, retrying: read tcp 127.0.0.1:46684->127.0.0.1:15432: read: connection reset by peer
+19:50:33.953392 [w1] p3 batch failed, retrying: EOF
+19:50:33.958098 [w1] p2 batch failed, retrying: EOF
+19:50:34.049125 [w1] p1 batch failed, retrying: read tcp 127.0.0.1:46720->127.0.0.1:15432: read: connection reset by peer
+19:50:34.112770 [w1] p2 batch failed, retrying: read tcp 127.0.0.1:46736->127.0.0.1:15432: read: connection reset by peer
+19:50:34.124879 [w1] p3 batch failed, retrying: read tcp 127.0.0.1:46740->127.0.0.1:15432: read: connection reset by peer
+19:50:34.143143 [w1] p0 batch failed, retrying: read tcp 127.0.0.1:46760->127.0.0.1:15432: read: connection reset by peer
+19:50:34.372410 [w1] p1 batch failed, retrying: read tcp 127.0.0.1:46774->127.0.0.1:15432: read: connection reset by peer
+19:50:34.389751 [w1] p3 batch failed, retrying: read tcp 127.0.0.1:46780->127.0.0.1:15432: read: connection reset by peer
+19:50:34.467825 [w1] p2 batch failed, retrying: read tcp 127.0.0.1:46802->127.0.0.1:15432: read: connection reset by peer
+19:50:34.497804 [w1] p0 batch failed, retrying: read tcp 127.0.0.1:46808->127.0.0.1:15432: read: connection reset by peer
+19:50:34.994921 [w1] p1 batch failed, retrying: EOF
+19:50:35.131024 [w1] p0 batch failed, retrying: EOF
+19:50:35.186243 [w1] p2 batch failed, retrying: read tcp 127.0.0.1:46848->127.0.0.1:15432: read: connection reset by peer
+19:50:35.190138 [w1] p3 batch failed, retrying: read tcp 127.0.0.1:46860->127.0.0.1:15432: read: connection reset by peer
+19:50:36.212341 [w1] p1 batch failed, retrying: pq: the database system is starting up
+19:50:36.302531 [w1] p0 batch failed, retrying: pq: the database system is starting up
+19:50:36.415268 [w1] p2 batch failed, retrying: pq: the database system is not yet accepting connections
+19:50:36.572274 [w1] p3 batch failed, retrying: pq: the database system is not yet accepting connections
+19:50:45.083923 [w1] revoked p3
+19:50:49.189996 [w1] assigned p7 from offset 14705
+19:50:52.146809 [w1] stopped: applied=83389 batches=5573 fenced=0
+19:50:52.146965 [w1] revoked p0
+19:50:52.146972 [w1] revoked p1
+19:50:52.146974 [w1] revoked p2
+19:50:52.146977 [w1] revoked p7

@@ -1,0 +1,46 @@
+19:52:52.863823 [w0] assigned p7 from offset 0
+19:52:52.864343 [w0] assigned p4 from offset 0
+19:52:52.864807 [w0] assigned p5 from offset 0
+19:52:52.865229 [w0] assigned p6 from offset 0
+19:53:06.428285 [w0] assigned p4 from offset 507
+19:53:06.428594 [w0] assigned p5 from offset 872
+19:53:06.428854 [w0] assigned p6 from offset 631
+19:53:06.429005 [w0] assigned p7 from offset 3173
+19:53:06.461452 [w0] fault: parked with 4000 fetched records not yet applied
+19:53:16.609478 [w0] fault: released; applying the stale batch
+19:53:16.638325 [w0] p7 fenced: expected offset 3173, stored 17571; re-seeking
+19:53:16.652750 [w0] p5 fenced: expected offset 872, stored 5007; re-seeking
+19:53:16.657097 [w0] p4 fenced: expected offset 507, stored 2628; re-seeking
+19:53:16.657226 [w0] p6 fenced: expected offset 631, stored 3522; re-seeking
+19:53:16.660454 [w0] lost p4
+19:53:16.660467 [w0] lost p5
+19:53:16.660469 [w0] lost p6
+19:53:16.660470 [w0] lost p7
+19:53:16.660519 [w0] fetch error /0: unable to join group session: UNKNOWN_MEMBER_ID: The coordinator is not aware of this member.
+19:53:18.091605 [w0] assigned p7 from offset 18556
+19:53:18.092269 [w0] assigned p4 from offset 2789
+19:53:18.092464 [w0] assigned p5 from offset 5266
+19:53:18.092623 [w0] assigned p6 from offset 3699
+19:53:19.504432 [w0] p7 batch failed, retrying: read tcp 127.0.0.1:33610->127.0.0.1:5432: read: connection reset by peer
+19:53:19.509633 [w0] p5 batch failed, retrying: read tcp 127.0.0.1:33612->127.0.0.1:5432: read: connection reset by peer
+19:53:19.519682 [w0] p4 batch failed, retrying: read tcp 127.0.0.1:41492->127.0.0.1:5432: read: connection reset by peer
+19:53:19.578371 [w0] p5 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:19.586118 [w0] p7 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:19.618753 [w0] p4 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:19.697643 [w0] p5 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:19.782225 [w0] p7 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:19.813867 [w0] p4 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:19.957570 [w0] p5 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:20.168220 [w0] p7 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:20.169404 [w0] p4 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:20.540383 [w0] p5 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:20.719696 [w0] p7 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:20.886336 [w0] p4 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:21.391394 [w0] p5 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:53:21.834893 [w0] p7 batch failed, retrying: pq: the database system is starting up
+19:53:21.970073 [w0] p4 batch failed, retrying: pq: the database system is starting up
+19:53:27.448752 [w0] stopped: applied=15092 batches=523 fenced=4
+19:53:27.448958 [w0] revoked p4
+19:53:27.448967 [w0] revoked p5
+19:53:27.448969 [w0] revoked p6
+19:53:27.448972 [w0] revoked p7

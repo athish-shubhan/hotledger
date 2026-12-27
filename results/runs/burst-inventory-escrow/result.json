@@ -1,0 +1,106 @@
+{
+  "config": {
+    "Design": "escrow",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "inventory",
+      "Stock": 1000000,
+      "HotStock": 10000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 128,
+    "Rate": 500,
+    "BurstSecs": 10,
+    "DupFrac": 0.01,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "",
+    "Out": "results/runs/burst-inventory-escrow",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 60000,
+    "dup_ops": 573,
+    "results": {
+      "applied": 19379,
+      "rejected": 41194
+    },
+    "elapsed_sec": 98.750299069,
+    "throughput_ops_per_sec": 747.4333333333333,
+    "latency_ms": {
+      "max": 68750.424283,
+      "p50": 19291.415172,
+      "p95": 64583.855965,
+      "p99": 67961.11756,
+      "p999": 68639.320857
+    },
+    "burst_latency_ms": {
+      "max": 68750.424283,
+      "p50": 27102.600451,
+      "p95": 65345.932807,
+      "p99": 68063.239147,
+      "p999": 68648.064513
+    },
+    "retries": 0,
+    "design_stats": {
+      "soldout_hint_rejections": 0,
+      "withdraw_consolidations": 41215,
+      "withdraw_fast_path": 19174
+    }
+  },
+  "check": {
+    "ops": 60573,
+    "results": {
+      "applied": 19379,
+      "rejected": 41194
+    },
+    "dup_submissions": 573,
+    "applied_transfers": 19195,
+    "recorded_rejections": 40805,
+    "violations": null,
+    "ok": true,
+    "hot_units_sold": 20000
+  },
+  "fault_log": null,
+  "cpu": {
+    "server_cpu_sec": 74.29,
+    "client_cpu_sec": 37.555443,
+    "ops": 60573,
+    "server_cpu_sec_per_million_ops": 1226.4540306737326,
+    "client_cpu_sec_per_million_ops": 620.0030211480362
+  },
+  "ok": true
+}

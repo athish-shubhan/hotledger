@@ -1,0 +1,48 @@
+5373:C 29 Oct 2026 18:53:51.604 # oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+5373:C 29 Oct 2026 18:53:51.604 # Redis version=7.0.15, bits=64, commit=00000000, modified=0, pid=5373, just started
+5373:C 29 Oct 2026 18:53:51.604 # Configuration loaded
+5373:S 29 Oct 2026 18:53:51.605 * monotonic clock: POSIX clock_gettime
+5373:S 29 Oct 2026 18:53:51.605 # Warning: Could not create server TCP listening socket ::*:6391: unable to bind socket, errno: 97
+5373:S 29 Oct 2026 18:53:51.605 * Running mode=standalone, port=6391.
+5373:S 29 Oct 2026 18:53:51.605 # Server initialized
+5373:S 29 Oct 2026 18:53:51.605 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+5373:S 29 Oct 2026 18:53:51.606 * Creating AOF base file appendonly.aof.1.base.rdb on server start
+5373:S 29 Oct 2026 18:53:51.607 * Creating AOF incr file appendonly.aof.1.incr.aof on server start
+5373:S 29 Oct 2026 18:53:51.607 * Ready to accept connections
+5373:S 29 Oct 2026 18:53:51.607 * Connecting to MASTER 127.0.0.1:6398
+5373:S 29 Oct 2026 18:53:51.608 * MASTER <-> REPLICA sync started
+5373:S 29 Oct 2026 18:53:51.608 * Non blocking connect for SYNC fired the event.
+5373:S 29 Oct 2026 18:53:51.615 * Master replied to PING, replication can continue...
+5373:S 29 Oct 2026 18:53:51.615 * Partial resynchronization not possible (no cached master)
+5373:S 29 Oct 2026 18:53:56.638 * Full resync from master: de5bc62d241f7d3fd1cca8878b0acb9774e6dda2:2172184
+5373:S 29 Oct 2026 18:53:56.641 * MASTER <-> REPLICA sync: receiving streamed RDB from master with EOF to disk
+5373:S 29 Oct 2026 18:53:56.688 * MASTER <-> REPLICA sync: Flushing old data
+5373:S 29 Oct 2026 18:53:56.688 * MASTER <-> REPLICA sync: Loading DB in memory
+5373:S 29 Oct 2026 18:53:56.691 * Loading RDB produced by version 7.0.15
+5373:S 29 Oct 2026 18:53:56.691 * RDB age 0 seconds
+5373:S 29 Oct 2026 18:53:56.691 * RDB memory usage when created 8.05 Mb
+5373:S 29 Oct 2026 18:53:56.776 * Done loading RDB, keys loaded: 2, keys expired: 0.
+5373:S 29 Oct 2026 18:53:56.776 * MASTER <-> REPLICA sync: Finished with success
+5373:S 29 Oct 2026 18:53:56.776 * Creating AOF incr file temp-appendonly.aof.incr on background rewrite
+5373:S 29 Oct 2026 18:53:56.777 * Background append only file rewriting started by pid 5442
+5442:C 29 Oct 2026 18:53:56.820 * Successfully created the temporary AOF base file temp-rewriteaof-bg-5442.aof
+5442:C 29 Oct 2026 18:53:56.824 * Fork CoW for AOF rewrite: current 0 MB, peak 0 MB, average 0 MB
+5373:S 29 Oct 2026 18:53:56.877 * Background AOF rewrite terminated with success
+5373:S 29 Oct 2026 18:53:56.877 * Successfully renamed the temporary AOF base file temp-rewriteaof-bg-5442.aof into appendonly.aof.2.base.rdb
+5373:S 29 Oct 2026 18:53:56.877 * Successfully renamed the temporary AOF incr file temp-appendonly.aof.incr into appendonly.aof.2.incr.aof
+5373:S 29 Oct 2026 18:53:56.879 * Removing the history file appendonly.aof.1.incr.aof in the background
+5373:S 29 Oct 2026 18:53:56.879 * Removing the history file appendonly.aof.1.base.rdb in the background
+5373:S 29 Oct 2026 18:53:56.880 * Background AOF rewrite finished successfully
+5373:S 29 Oct 2026 18:54:31.339 # Connection with master lost.
+5373:S 29 Oct 2026 18:54:31.339 * Caching the disconnected master state.
+5373:S 29 Oct 2026 18:54:31.339 * Reconnecting to MASTER 127.0.0.1:6398
+5373:S 29 Oct 2026 18:54:31.340 * MASTER <-> REPLICA sync started
+5373:S 29 Oct 2026 18:54:31.340 * Non blocking connect for SYNC fired the event.
+5373:S 29 Oct 2026 18:54:31.340 * Master replied to PING, replication can continue...
+5373:S 29 Oct 2026 18:54:31.340 * Trying a partial resynchronization (request de5bc62d241f7d3fd1cca8878b0acb9774e6dda2:34215644).
+5373:S 29 Oct 2026 18:54:31.340 * Successful partial resynchronization with master.
+5373:S 29 Oct 2026 18:54:31.340 * MASTER <-> REPLICA sync: Master accepted a Partial Resynchronization.
+5373:signal-handler (1793260471) Received SIGTERM scheduling shutdown...
+5373:S 29 Oct 2026 18:54:31.574 # User requested shutdown...
+5373:S 29 Oct 2026 18:54:31.574 * Calling fsync() on the AOF file.
+5373:S 29 Oct 2026 18:54:31.578 # Redis is now ready to exit, bye bye...

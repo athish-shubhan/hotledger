@@ -27,7 +27,6 @@ import (
 type MySQLRowLock struct {
 	db          *sql.DB
 	lockingIdem bool
-	Deadlocks   int64
 }
 
 func NewMySQLRowLock(db *sql.DB, lockingIdem bool) *MySQLRowLock {
@@ -54,6 +53,9 @@ func mysqlLookup(ctx context.Context, q interface {
 }
 
 func (d *MySQLRowLock) Transfer(ctx context.Context, t model.Transfer) (model.Outcome, error) {
+	if err := t.Validate(); err != nil {
+		return model.Unknown, err
+	}
 	tx, err := d.db.BeginTx(ctx, nil)
 	if err != nil {
 		return model.Unknown, err
@@ -113,6 +115,9 @@ func NewMySQLCond(db *sql.DB) *MySQLCond { return &MySQLCond{db: db} }
 func (d *MySQLCond) Close() error        { return d.db.Close() }
 
 func (d *MySQLCond) Transfer(ctx context.Context, t model.Transfer) (model.Outcome, error) {
+	if err := t.Validate(); err != nil {
+		return model.Unknown, err
+	}
 	var applied bool
 	if err := d.db.QueryRowContext(ctx, `CALL xfer(?, ?, ?, ?)`, t.ID, t.Src, t.Dst, t.Amount).Scan(&applied); err != nil {
 		return model.Unknown, err
@@ -165,8 +170,12 @@ func (d *MySQLAuctionRowLock) Bid(ctx context.Context, b model.Bid) (model.BidRe
 	}
 	s := model.AuctionState{ID: b.Auction}
 	var ts int64
-	if err := tx.QueryRowContext(ctx, `SELECT high, bidder, deadline_us, hard_end_us, CAST(UNIX_TIMESTAMP(NOW(6)) * 1000000 AS SIGNED)
-		FROM auctions WHERE id = ? FOR UPDATE`, b.Auction).Scan(&s.High, &s.Bidder, &s.DeadlineUs, &s.HardEndUs, &ts); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT high, bidder, deadline_us, hard_end_us FROM auctions WHERE id = ? FOR UPDATE`,
+		b.Auction).Scan(&s.High, &s.Bidder, &s.DeadlineUs, &s.HardEndUs); err != nil {
+		return model.BidResult{}, err
+	}
+	// Stamped in a second statement, after the lock, so stamps follow decision order.
+	if err := tx.QueryRowContext(ctx, `SELECT CAST(UNIX_TIMESTAMP(SYSDATE(6)) * 1000000 AS SIGNED)`).Scan(&ts); err != nil {
 		return model.BidResult{}, err
 	}
 	res, ns := d.rules.Decide(s, b, ts)

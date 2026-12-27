@@ -1,0 +1,9 @@
+15:20:56.613565 [w0] assigned p5 from offset 0
+15:20:56.613966 [w0] assigned p6 from offset 0
+15:20:56.614274 [w0] assigned p1 from offset 0
+15:20:56.614489 [w0] assigned p2 from offset 0
+15:21:31.879794 [w0] stopped: applied=6184 batches=4073 fenced=0
+15:21:31.879903 [w0] revoked p1
+15:21:31.879908 [w0] revoked p2
+15:21:31.879910 [w0] revoked p5
+15:21:31.879912 [w0] revoked p6

@@ -56,6 +56,9 @@ func NewRedisLua(addrs []string, _ model.Layout) (*RedisLua, error) {
 func (d *RedisLua) Close() error { d.p.Close(); return nil }
 
 func (d *RedisLua) Transfer(ctx context.Context, t model.Transfer) (model.Outcome, error) {
+	if err := t.Validate(); err != nil {
+		return model.Unknown, err
+	}
 	v, err := d.p.Do(ctx, "EVALSHA", d.sha, 0, t.ID, t.Src, t.Dst, t.Amount)
 	if err != nil {
 		if re, ok := err.(resp.Error); ok && len(re) >= 8 && re[:8] == "NOSCRIPT" {

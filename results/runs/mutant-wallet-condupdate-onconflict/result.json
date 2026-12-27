@@ -1,0 +1,105 @@
+{
+  "config": {
+    "Design": "condupdate",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 10000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.05,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "",
+    "Out": "results/runs/mutant-wallet-condupdate-onconflict",
+    "Self": "bin/hotledger",
+    "Mutant": "onconflict",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 70000000000,
+      "OtherMin": 70000000000,
+      "OtherMax": 130000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 17061,
+    "dup_ops": 855,
+    "results": {
+      "applied": 17272,
+      "rejected": 644
+    },
+    "elapsed_sec": 10.01941228,
+    "throughput_ops_per_sec": 1703.2,
+    "latency_ms": {
+      "max": 424.960088,
+      "p50": 5.583149,
+      "p95": 80.729526,
+      "p99": 156.514919,
+      "p999": 248.987568
+    },
+    "retries": 0
+  },
+  "check": {
+    "ops": 17916,
+    "results": {
+      "applied": 17272,
+      "rejected": 644
+    },
+    "dup_submissions": 855,
+    "applied_transfers": 16449,
+    "recorded_rejections": 612,
+    "violations": [
+      {
+        "invariant": "I4 reconciliation",
+        "count": 928,
+        "examples": [
+          "account 136 balance 48, applied transfers imply 49 (diff -1)",
+          "account 179 balance 48, applied transfers imply 49 (diff -1)",
+          "account 231 balance 40, applied transfers imply 45 (diff -5)",
+          "account 305 balance 48, applied transfers imply 49 (diff -1)",
+          "account 624 balance 990, applied transfers imply 995 (diff -5)"
+        ]
+      }
+    ],
+    "ok": false
+  },
+  "fault_log": null,
+  "cpu": {
+    "server_cpu_sec": 14.27,
+    "client_cpu_sec": 2.736846,
+    "ops": 17916,
+    "server_cpu_sec_per_million_ops": 796.4947532931458,
+    "client_cpu_sec_per_million_ops": 152.75987943737442
+  },
+  "ok": false
+}

@@ -1,0 +1,161 @@
+{
+  "config": {
+    "Design": "redislua",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.02,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "kill-redis@8s",
+    "Out": "results/runs/faults-wallet-redislua-restart-2",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 244249,
+    "dup_ops": 4832,
+    "results": {
+      "applied": 239897,
+      "rejected": 9184
+    },
+    "elapsed_sec": 30.001424086,
+    "throughput_ops_per_sec": 8140.566666666667,
+    "latency_ms": {
+      "max": 4269.946247,
+      "p50": 2.832637,
+      "p95": 7.535322,
+      "p99": 14.237261,
+      "p999": 25.72619
+    },
+    "retries": 244
+  },
+  "check": {
+    "ops": 249081,
+    "results": {
+      "applied": 239897,
+      "rejected": 9184
+    },
+    "dup_submissions": 4832,
+    "applied_transfers": 235037,
+    "recorded_rejections": 8981,
+    "violations": [
+      {
+        "invariant": "I6 acked =\u003e durable",
+        "count": 229,
+        "examples": [
+          "id 1099511697042 (gift 95111-\u003e100011 1) acked applied, not in final state",
+          "id 1099511697044 (gift 74114-\u003e100001 5) acked applied, not in final state",
+          "id 1099511697045 (gift 40694-\u003e100004 1) acked applied, not in final state",
+          "id 1099511697046 (gift 1914-\u003e100239 5) acked applied, not in final state",
+          "id 1099511697047 (gift 37013-\u003e100001 1) acked applied, not in final state"
+        ]
+      }
+    ],
+    "ok": false
+  },
+  "check_postgres": {
+    "ops": 249081,
+    "results": {
+      "applied": 239897,
+      "rejected": 9184
+    },
+    "dup_submissions": 4832,
+    "applied_transfers": 235037,
+    "recorded_rejections": 8981,
+    "violations": [
+      {
+        "invariant": "I6 acked =\u003e durable",
+        "count": 229,
+        "examples": [
+          "id 1099511697042 (gift 95111-\u003e100011 1) acked applied, not in final state",
+          "id 1099511697044 (gift 74114-\u003e100001 5) acked applied, not in final state",
+          "id 1099511697045 (gift 40694-\u003e100004 1) acked applied, not in final state",
+          "id 1099511697046 (gift 1914-\u003e100239 5) acked applied, not in final state",
+          "id 1099511697047 (gift 37013-\u003e100001 1) acked applied, not in final state"
+        ]
+      }
+    ],
+    "ok": false
+  },
+  "redis_postgres_agreement": "identical",
+  "e2e_latency_ms": {
+    "max": 6540.301261,
+    "p50": 4206.023342,
+    "p99": 6392.366193,
+    "p999": 6487.366193
+  },
+  "drain_sec": 5.9558955099999995,
+  "fault_log": [
+    "t=  8.0s kill -9 redis primary (appendfsync everysec)",
+    "t=  9.0s redis primary restarted from its AOF"
+  ],
+  "fault_events": [
+    {
+      "kind": "crash",
+      "what": "redis primary kill -9",
+      "at_ns": 1793261765045063587
+    },
+    {
+      "kind": "restart",
+      "what": "redis",
+      "at_ns": 1793261766050709703
+    }
+  ],
+  "recovery": [
+    {
+      "fault": "redis primary kill -9",
+      "at_sec": 8.022844967,
+      "client_outage_ms": 2570.737143,
+      "resume_after_restart_ms": 1565.856991,
+      "recover_to_90pct_ms": 2600
+    }
+  ],
+  "cpu": {
+    "server_cpu_sec": 27.58,
+    "client_cpu_sec": 8.159286,
+    "ops": 249081,
+    "server_cpu_sec_per_million_ops": 110.72703257173367,
+    "client_cpu_sec_per_million_ops": 32.75756079347682
+  },
+  "ok": false
+}

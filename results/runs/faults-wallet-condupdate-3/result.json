@@ -1,0 +1,137 @@
+{
+  "config": {
+    "Design": "condupdate",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.02,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "pg-restart@6s,pg-partition@14s+4s,pg-reset@22s",
+    "Out": "results/runs/faults-wallet-condupdate-3",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 25509,
+    "dup_ops": 509,
+    "results": {
+      "applied": 25034,
+      "rejected": 984
+    },
+    "elapsed_sec": 30.015094776,
+    "throughput_ops_per_sec": 849.2333333333333,
+    "latency_ms": {
+      "max": 5363.895949,
+      "p50": 10.867998,
+      "p95": 117.316973,
+      "p99": 228.492939,
+      "p999": 4044.140628
+    },
+    "retries": 260
+  },
+  "check": {
+    "ops": 26018,
+    "results": {
+      "applied": 25034,
+      "rejected": 984
+    },
+    "dup_submissions": 509,
+    "applied_transfers": 24542,
+    "recorded_rejections": 967,
+    "violations": null,
+    "ok": true
+  },
+  "fault_log": [
+    "t=  6.3s postgres crashed (stop -m immediate)",
+    "t= 11.9s postgres restarted (crash recovery done)",
+    "t= 14.0s network partition clients\u003c-\u003epostgres for 4s",
+    "t= 18.0s partition healed (held bytes delivered late)",
+    "t= 22.1s reset every client\u003c-\u003epostgres connection"
+  ],
+  "fault_events": [
+    {
+      "kind": "crash",
+      "what": "postgres crash",
+      "at_ns": 1793261939080090792
+    },
+    {
+      "kind": "restart",
+      "what": "postgres",
+      "at_ns": 1793261944628307101
+    },
+    {
+      "kind": "partition",
+      "what": "partition clients\u003c-\u003edatabase",
+      "at_ns": 1793261946757294531
+    },
+    {
+      "kind": "heal",
+      "what": "partition",
+      "at_ns": 1793261950758733019
+    }
+  ],
+  "recovery": [
+    {
+      "fault": "postgres crash",
+      "at_sec": 6.329699899,
+      "client_outage_ms": 4002.819905,
+      "resume_after_restart_ms": 7.399281,
+      "recover_to_90pct_ms": 3400
+    },
+    {
+      "fault": "partition clients\u003c-\u003edatabase",
+      "at_sec": 14.006903638,
+      "client_outage_ms": 4001.861732,
+      "resume_after_restart_ms": 26.385218,
+      "recover_to_90pct_ms": 3800
+    }
+  ],
+  "cpu": {
+    "server_cpu_sec": 16.21,
+    "client_cpu_sec": 4.8898019999999995,
+    "ops": 26018,
+    "server_cpu_sec_per_million_ops": 623.030209854716,
+    "client_cpu_sec_per_million_ops": 187.9391959412714
+  },
+  "ok": true
+}

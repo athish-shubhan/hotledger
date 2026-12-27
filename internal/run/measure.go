@@ -114,12 +114,15 @@ type FaultEvent struct {
 type RecoveryStat struct {
 	Fault string  `json:"fault"`
 	AtSec float64 `json:"at_sec"` // since load start
-	// Longest stretch with no successful client completion in the 30 s after the fault.
+	// Longest stretch with no successful client completion in the 30 s after the fault, or until
+	// the load ended.
 	OutageMs float64 `json:"client_outage_ms"`
 	// From the matching restart (or heal) to the first successful completion of a request sent after it.
 	ResumeMs float64 `json:"resume_after_restart_ms,omitempty"`
 	// From the fault until a 1 s window again completes >= 90% of the pre-fault rate.
-	Recover90Ms float64 `json:"recover_to_90pct_ms"`
+	Recover90Ms float64 `json:"recover_to_90pct_ms"` // -1: it never did
+	// No request succeeded between the fault and the end of the load.
+	NeverResumed bool `json:"never_resumed,omitempty"`
 	// Async designs: the same outage measured on the apply side (writer commits).
 	ApplyOutageMs float64 `json:"apply_outage_ms,omitempty"`
 }
@@ -136,13 +139,10 @@ func successTimes(ops []history.Op) []int64 {
 	return ts
 }
 
-// longestGap is the longest interval without an event in [from, from+win],
-// cut off at the last event of the run.
-func longestGap(ts []int64, from int64, win time.Duration) float64 {
-	if len(ts) == 0 {
-		return 0
-	}
-	to := min(from+int64(win), ts[len(ts)-1])
+// longestGap is the longest interval without an event in [from, from+win], cut off at end.
+// A system that never answers again has a gap up to end, not a gap of zero.
+func longestGap(ts []int64, from, end int64, win time.Duration) float64 {
+	to := min(from+int64(win), end)
 	if to <= from {
 		return 0
 	}
@@ -163,7 +163,7 @@ func countBetween(ts []int64, from, to int64) int {
 	return j - i
 }
 
-func recovery(ops []history.Op, applied []int64, events []FaultEvent, loadStart int64) []RecoveryStat {
+func recovery(ops []history.Op, applied []int64, events []FaultEvent, loadStart, loadEnd int64) []RecoveryStat {
 	ts := successTimes(ops)
 	var out []RecoveryStat
 	for i, ev := range events {
@@ -171,7 +171,8 @@ func recovery(ops []history.Op, applied []int64, events []FaultEvent, loadStart 
 			continue
 		}
 		r := RecoveryStat{Fault: ev.What, AtSec: float64(ev.AtNs-loadStart) / 1e9}
-		r.OutageMs = longestGap(ts, ev.AtNs, 30*time.Second)
+		r.OutageMs = longestGap(ts, ev.AtNs, loadEnd, 30*time.Second)
+		r.NeverResumed = countBetween(ts, ev.AtNs, loadEnd+1) == 0
 		// the next restart/heal after this crash/partition
 		for _, e2 := range events[i+1:] {
 			if (ev.Kind == "crash" && e2.Kind == "restart") || (ev.Kind == "partition" && e2.Kind == "heal") {
@@ -198,7 +199,7 @@ func recovery(ops []history.Op, applied []int64, events []FaultEvent, loadStart 
 			}
 		}
 		if len(applied) > 0 {
-			r.ApplyOutageMs = longestGap(applied, ev.AtNs, 30*time.Second)
+			r.ApplyOutageMs = longestGap(applied, ev.AtNs, loadEnd, 30*time.Second)
 		}
 		out = append(out, r)
 	}

@@ -1,0 +1,151 @@
+{
+  "config": {
+    "Design": "redislua",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.02,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "redis-partition-failover@8s+3s",
+    "Out": "results/runs/faults-wallet-redislua-partition-failover",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 285136,
+    "dup_ops": 5607,
+    "results": {
+      "applied": 280024,
+      "rejected": 10719
+    },
+    "elapsed_sec": 30.001354697,
+    "throughput_ops_per_sec": 9503.466666666667,
+    "latency_ms": {
+      "max": 218.309876,
+      "p50": 2.657602,
+      "p95": 7.080234,
+      "p99": 14.22545,
+      "p999": 32.10868
+    },
+    "retries": 87
+  },
+  "check": {
+    "ops": 290743,
+    "results": {
+      "applied": 280024,
+      "rejected": 10719
+    },
+    "dup_submissions": 5607,
+    "applied_transfers": 251766,
+    "recorded_rejections": 9661,
+    "violations": [
+      {
+        "invariant": "I6 acked =\u003e durable",
+        "count": 23336,
+        "examples": [
+          "id 1099511687886 (gift 83891-\u003e100014 5) acked applied, not in final state",
+          "id 1099511687884 (gift 80491-\u003e100001 1) acked applied, not in final state",
+          "id 1099511687885 (gift 35926-\u003e100002 10) acked applied, not in final state",
+          "id 1099511687888 (gift 852-\u003e100001 5) acked applied, not in final state",
+          "id 1099511687889 (gift 23601-\u003e100009 1) acked applied, not in final state"
+        ]
+      }
+    ],
+    "ok": false
+  },
+  "check_postgres": {
+    "ops": 290743,
+    "results": {
+      "applied": 280024,
+      "rejected": 10719
+    },
+    "dup_submissions": 5607,
+    "applied_transfers": 261816,
+    "recorded_rejections": 10024,
+    "violations": [
+      {
+        "invariant": "I2 non-negative",
+        "count": 8,
+        "examples": [
+          "account 58169 slot 0 balance -2",
+          "account 69542 slot 0 balance -1",
+          "account 72379 slot 0 balance -1",
+          "account 100041 slot 0 balance -197",
+          "account 58169 balance -2"
+        ]
+      },
+      {
+        "invariant": "I6 acked =\u003e durable",
+        "count": 13096,
+        "examples": [
+          "id 1099511698303 (gift 83238-\u003e100029 1) acked applied, not in final state",
+          "id 1099511698305 (gift 19188-\u003e100002 1) acked applied, not in final state",
+          "id 1099511698306 (gift 17627-\u003e100018 10) acked applied, not in final state",
+          "id 1099511698307 (gift 22024-\u003e100001 1) acked applied, not in final state",
+          "id 1099511698308 (gift 71360-\u003e100001 1) acked applied, not in final state"
+        ]
+      }
+    ],
+    "ok": false
+  },
+  "redis_postgres_agreement": "DIVERGED: 9950 balances differ, 10413 transfers in postgres not matching redis, redis=261427 postgres=271840 transfers",
+  "e2e_latency_ms": {
+    "max": 4992.11589,
+    "p50": 1399.234898,
+    "p99": 4812.082777,
+    "p999": 4961.11589
+  },
+  "drain_sec": 5.433071783,
+  "fault_log": [
+    "t=  8.0s partition primary \u003c-\u003e replica for 3s; clients still reach the primary",
+    "t= 11.0s Sentinel-style failover to the partitioned-away replica; old primary fenced (killed)"
+  ],
+  "cpu": {
+    "server_cpu_sec": 23.16,
+    "client_cpu_sec": 8.768184,
+    "ops": 290743,
+    "server_cpu_sec_per_million_ops": 79.65797972780084,
+    "client_cpu_sec_per_million_ops": 30.157850747911386
+  },
+  "ok": false
+}

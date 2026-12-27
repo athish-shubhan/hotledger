@@ -1,0 +1,35 @@
+19:34:17.168289 [w0] assigned p0 from offset 0
+19:34:17.169449 [w0] assigned p3 from offset 0
+19:34:17.169841 [w0] assigned p4 from offset 0
+19:34:17.170241 [w0] assigned p7 from offset 0
+19:34:31.728903 [w0] assigned p4 from offset 1898
+19:34:31.729963 [w0] assigned p7 from offset 306
+19:34:31.730452 [w0] assigned p0 from offset 409
+19:34:31.731787 [w0] assigned p3 from offset 233
+19:34:31.732998 [w0] fault: parked with 64 fetched records not yet applied
+19:34:41.892366 [w0] fault: released; applying the stale batch
+19:34:41.907562 [w0] p3 fenced: expected offset 233, stored 424; re-seeking
+19:34:41.912407 [w0] p7 fenced: expected offset 306, stored 558; re-seeking
+19:34:41.938074 [w0] p0 fenced: expected offset 409, stored 786; re-seeking
+19:34:41.956931 [w0] p4 fenced: expected offset 1898, stored 3538; re-seeking
+19:34:41.957092 [w0] lost p0
+19:34:41.957098 [w0] lost p3
+19:34:41.957099 [w0] lost p4
+19:34:41.957100 [w0] lost p7
+19:34:41.957124 [w0] fetch error /0: unable to join group session: UNKNOWN_MEMBER_ID: The coordinator is not aware of this member.
+19:34:43.348514 [w0] assigned p5 from offset 382
+19:34:43.349066 [w0] assigned p6 from offset 148
+19:34:43.349383 [w0] assigned p7 from offset 629
+19:34:43.349797 [w0] assigned p4 from offset 3988
+19:34:44.762916 [w0] p5 batch failed, retrying: driver: bad connection
+19:34:44.843089 [w0] p5 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:44.969123 [w0] p5 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:45.210022 [w0] p5 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:45.629993 [w0] p5 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:47.209345 [w0] p5 batch failed, retrying: pq: the database system is not yet accepting connections
+19:34:50.080815 [w0] p5 fenced: expected offset 430, stored 432; re-seeking
+19:34:51.849877 [w0] stopped: applied=1478 batches=405 fenced=5
+19:34:51.849959 [w0] revoked p4
+19:34:51.849964 [w0] revoked p5
+19:34:51.849965 [w0] revoked p6
+19:34:51.849966 [w0] revoked p7

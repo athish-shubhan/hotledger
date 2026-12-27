@@ -1,0 +1,57 @@
+19:49:19.875151 [w0] assigned p0 from offset 0
+19:49:19.876011 [w0] assigned p3 from offset 0
+19:49:19.877016 [w0] assigned p4 from offset 0
+19:49:19.877526 [w0] assigned p7 from offset 0
+19:49:34.480859 [w0] assigned p7 from offset 1537
+19:49:34.485285 [w0] assigned p0 from offset 1551
+19:49:34.487043 [w0] assigned p3 from offset 1480
+19:49:34.489033 [w0] assigned p4 from offset 1493
+19:49:34.523622 [w0] fault: parked with 4000 fetched records not yet applied
+19:49:44.651808 [w0] fault: released; applying the stale batch
+19:49:44.658234 [w0] p4 fenced: expected offset 1493, stored 7011; re-seeking
+19:49:44.694020 [w0] p0 fenced: expected offset 1551, stored 7098; re-seeking
+19:49:44.694447 [w0] p3 fenced: expected offset 1480, stored 7039; re-seeking
+19:49:44.694703 [w0] lost p0
+19:49:44.694712 [w0] lost p3
+19:49:44.694713 [w0] lost p4
+19:49:44.694715 [w0] lost p7
+19:49:44.695135 [w0] fetch error /0: unable to join group session: UNKNOWN_MEMBER_ID: The coordinator is not aware of this member.
+19:49:46.129113 [w0] assigned p4 from offset 7301
+19:49:46.130257 [w0] assigned p5 from offset 7134
+19:49:46.131423 [w0] assigned p6 from offset 7162
+19:49:46.131975 [w0] assigned p7 from offset 7564
+19:49:47.490117 [w0] p7 batch failed, retrying: driver: bad connection
+19:49:47.490196 [w0] p4 batch failed, retrying: driver: bad connection
+19:49:47.490252 [w0] p5 batch failed, retrying: driver: bad connection
+19:49:47.490299 [w0] p6 batch failed, retrying: driver: bad connection
+19:49:47.551419 [w0] p6 batch failed, retrying: read tcp 127.0.0.1:54252->127.0.0.1:15432: read: connection reset by peer
+19:49:47.571354 [w0] p4 batch failed, retrying: read tcp 127.0.0.1:54266->127.0.0.1:15432: read: connection reset by peer
+19:49:47.581427 [w0] p7 batch failed, retrying: read tcp 127.0.0.1:54274->127.0.0.1:15432: read: connection reset by peer
+19:49:47.581472 [w0] p5 batch failed, retrying: read tcp 127.0.0.1:54276->127.0.0.1:15432: read: connection reset by peer
+19:49:47.677990 [w0] p6 batch failed, retrying: EOF
+19:49:47.696914 [w0] p5 batch failed, retrying: read tcp 127.0.0.1:54310->127.0.0.1:15432: read: connection reset by peer
+19:49:47.715017 [w0] p4 batch failed, retrying: read tcp 127.0.0.1:54322->127.0.0.1:15432: read: connection reset by peer
+19:49:47.775859 [w0] p7 batch failed, retrying: read tcp 127.0.0.1:54326->127.0.0.1:15432: read: connection reset by peer
+19:49:47.893129 [w0] p6 batch failed, retrying: EOF
+19:49:47.958505 [w0] p5 batch failed, retrying: EOF
+19:49:48.112689 [w0] p4 batch failed, retrying: EOF
+19:49:48.116910 [w0] p7 batch failed, retrying: EOF
+19:49:48.371804 [w0] p5 batch failed, retrying: read tcp 127.0.0.1:54380->127.0.0.1:15432: read: connection reset by peer
+19:49:48.503770 [w0] p6 batch failed, retrying: read tcp 127.0.0.1:54394->127.0.0.1:15432: read: connection reset by peer
+19:49:48.661223 [w0] p7 batch failed, retrying: read tcp 127.0.0.1:54402->127.0.0.1:15432: read: connection reset by peer
+19:49:48.846953 [w0] p4 batch failed, retrying: EOF
+19:49:49.818117 [w0] p6 batch failed, retrying: pq: the database system is starting up
+19:49:49.824037 [w0] p5 batch failed, retrying: pq: the database system is starting up
+19:49:49.880690 [w0] p4 batch failed, retrying: pq: the database system is starting up
+19:49:50.052599 [w0] p7 batch failed, retrying: pq: the database system is starting up
+19:49:51.589910 [w0] p6 batch failed, retrying: pq: the database system is not yet accepting connections
+19:49:52.274687 [w0] p4 batch failed, retrying: pq: the database system is not yet accepting connections
+19:49:52.953148 [w0] p5 batch failed, retrying: pq: the database system is not yet accepting connections
+19:49:53.174961 [w0] p7 batch failed, retrying: pq: the database system is not yet accepting connections
+19:49:58.923168 [w0] revoked p7
+19:50:02.933852 [w0] assigned p3 from offset 13197
+19:50:05.652036 [w0] stopped: applied=24014 batches=724 fenced=3
+19:50:05.652148 [w0] revoked p3
+19:50:05.652151 [w0] revoked p4
+19:50:05.652152 [w0] revoked p5
+19:50:05.652154 [w0] revoked p6

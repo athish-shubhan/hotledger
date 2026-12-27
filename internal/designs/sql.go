@@ -43,6 +43,9 @@ func NewRowLock(db *sql.DB, mutant string) *RowLock {
 func (d *RowLock) Close() error { return d.db.Close() }
 
 func (d *RowLock) Transfer(ctx context.Context, t model.Transfer) (model.Outcome, error) {
+	if err := t.Validate(); err != nil {
+		return model.Unknown, err
+	}
 	tx, err := d.db.BeginTx(ctx, nil)
 	if err != nil {
 		return model.Unknown, err
@@ -154,6 +157,9 @@ ins AS (
 SELECT applied FROM ins`
 
 func (d *CondUpdate) Transfer(ctx context.Context, t model.Transfer) (model.Outcome, error) {
+	if err := t.Validate(); err != nil {
+		return model.Unknown, err
+	}
 	var applied bool
 	err := d.db.QueryRowContext(ctx, d.sql, t.ID, t.Src, t.Dst, t.Amount, 0, 0).Scan(&applied)
 	if err != nil {
@@ -179,8 +185,8 @@ func (d *CondUpdate) Transfer(ctx context.Context, t model.Transfer) (model.Outc
 //     debit succeeded, so a slot that is too small leaves no record.
 //   - If no single slot can cover the debit, the slow path locks every slot of
 //     that account in slot order, decides against the true total (so there are
-//     no false rejections), drains slots greedily and spreads what is left
-//     evenly. That consolidation is the rebalancer.
+//     no false rejections) and spreads what is left evenly. That consolidation
+//     is the rebalancer.
 
 //
 // Sold-out hint (optional): for an account that is only ever debited (a
@@ -236,6 +242,9 @@ func (d *Escrow) slotFor(id int64) int {
 }
 
 func (d *Escrow) Transfer(ctx context.Context, t model.Transfer) (model.Outcome, error) {
+	if err := t.Validate(); err != nil {
+		return model.Unknown, err
+	}
 	if t.Src <= d.viewerMax {
 		// Gift: the viewer side is single-slot and uncontended, the creator
 		// side is a random slot. Same statement as design 2.

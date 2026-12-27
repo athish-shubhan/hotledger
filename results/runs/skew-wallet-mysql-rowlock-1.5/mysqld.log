@@ -1,0 +1,8 @@
+2026-10-29T04:13:06.307571Z 0 [System] [MY-010116] [Server] /usr/sbin/mysqld (mysqld 8.0.46-0ubuntu0.24.04.4) starting as process 10085
+2026-10-29T04:13:06.313105Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2026-10-29T04:13:06.564394Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2026-10-29T04:13:06.838259Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2026-10-29T04:13:06.838308Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2026-10-29T04:13:06.863883Z 0 [System] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. Version: '8.0.46-0ubuntu0.24.04.4'  socket: '/run/hotledger-mysql/mysqld.sock'  port: 3307  (Ubuntu).
+2026-10-29T04:13:39.675274Z 0 [System] [MY-013172] [Server] Received SHUTDOWN from user <via user signal>. Shutting down mysqld (Version: 8.0.46-0ubuntu0.24.04.4).
+2026-10-29T04:13:41.409474Z 0 [System] [MY-010910] [Server] /usr/sbin/mysqld: Shutdown complete (mysqld 8.0.46-0ubuntu0.24.04.4)  (Ubuntu).

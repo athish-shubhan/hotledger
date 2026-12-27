@@ -1,0 +1,64 @@
+31538:C 29 Oct 2026 19:24:10.796 # oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+31538:C 29 Oct 2026 19:24:10.796 # Redis version=7.0.15, bits=64, commit=00000000, modified=0, pid=31538, just started
+31538:C 29 Oct 2026 19:24:10.796 # Configuration loaded
+31538:S 29 Oct 2026 19:24:10.796 * monotonic clock: POSIX clock_gettime
+31538:S 29 Oct 2026 19:24:10.797 # Warning: Could not create server TCP listening socket ::*:6391: unable to bind socket, errno: 97
+31538:S 29 Oct 2026 19:24:10.797 * Running mode=standalone, port=6391.
+31538:S 29 Oct 2026 19:24:10.797 # Server initialized
+31538:S 29 Oct 2026 19:24:10.797 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+31538:S 29 Oct 2026 19:24:10.802 * Creating AOF base file appendonly.aof.1.base.rdb on server start
+31538:S 29 Oct 2026 19:24:10.804 * Creating AOF incr file appendonly.aof.1.incr.aof on server start
+31538:S 29 Oct 2026 19:24:10.804 * Ready to accept connections
+31538:S 29 Oct 2026 19:24:10.804 * Connecting to MASTER 127.0.0.1:6398
+31538:S 29 Oct 2026 19:24:10.804 * MASTER <-> REPLICA sync started
+31538:S 29 Oct 2026 19:24:10.804 * Non blocking connect for SYNC fired the event.
+31538:S 29 Oct 2026 19:24:10.820 * Master replied to PING, replication can continue...
+31538:S 29 Oct 2026 19:24:10.844 * Partial resynchronization not possible (no cached master)
+31538:S 29 Oct 2026 19:24:15.833 * Full resync from master: b791c24077287a2caf12c2b10456145ec0f98c06:2172184
+31538:S 29 Oct 2026 19:24:15.845 * MASTER <-> REPLICA sync: receiving streamed RDB from master with EOF to disk
+31538:S 29 Oct 2026 19:24:15.912 * MASTER <-> REPLICA sync: Flushing old data
+31538:S 29 Oct 2026 19:24:15.912 * MASTER <-> REPLICA sync: Loading DB in memory
+31538:S 29 Oct 2026 19:24:15.922 * Loading RDB produced by version 7.0.15
+31538:S 29 Oct 2026 19:24:15.922 * RDB age 0 seconds
+31538:S 29 Oct 2026 19:24:15.922 * RDB memory usage when created 8.05 Mb
+31538:S 29 Oct 2026 19:24:15.997 * Done loading RDB, keys loaded: 2, keys expired: 0.
+31538:S 29 Oct 2026 19:24:15.997 * MASTER <-> REPLICA sync: Finished with success
+31538:S 29 Oct 2026 19:24:15.997 * Creating AOF incr file temp-appendonly.aof.incr on background rewrite
+31538:S 29 Oct 2026 19:24:15.998 * Background append only file rewriting started by pid 31680
+31680:C 29 Oct 2026 19:24:16.100 * Successfully created the temporary AOF base file temp-rewriteaof-bg-31680.aof
+31680:C 29 Oct 2026 19:24:16.100 * Fork CoW for AOF rewrite: current 0 MB, peak 0 MB, average 0 MB
+31538:S 29 Oct 2026 19:24:16.103 * Background AOF rewrite terminated with success
+31538:S 29 Oct 2026 19:24:16.103 * Successfully renamed the temporary AOF base file temp-rewriteaof-bg-31680.aof into appendonly.aof.2.base.rdb
+31538:S 29 Oct 2026 19:24:16.103 * Successfully renamed the temporary AOF incr file temp-appendonly.aof.incr into appendonly.aof.2.incr.aof
+31538:S 29 Oct 2026 19:24:16.112 * Removing the history file appendonly.aof.1.incr.aof in the background
+31538:S 29 Oct 2026 19:24:16.112 * Removing the history file appendonly.aof.1.base.rdb in the background
+31538:S 29 Oct 2026 19:24:16.115 * Background AOF rewrite finished successfully
+31538:M 29 Oct 2026 19:24:25.531 # Connection with master lost.
+31538:M 29 Oct 2026 19:24:25.531 * Caching the disconnected master state.
+31538:M 29 Oct 2026 19:24:25.531 * Discarding previously cached master state.
+31538:M 29 Oct 2026 19:24:25.531 # Setting secondary replication ID to b791c24077287a2caf12c2b10456145ec0f98c06, valid up to offset: 33460536. New replication ID is 905c903efa11c0bcf2393b51597889f5edaa92ed
+31538:M 29 Oct 2026 19:24:25.531 * MASTER MODE enabled (user request from 'id=5 addr=127.0.0.1:47950 laddr=127.0.0.1:6391 fd=9 name= age=0 idle=0 flags=N db=0 sub=0 psub=0 ssub=0 multi=-1 qbuf=36 qbuf-free=20438 argv-mem=14 multi-mem=0 rbs=16384 rbp=16384 obl=0 oll=0 omem=0 tot-mem=37670 events=r cmd=replicaof user=default redir=-1 resp=2')
+31538:M 29 Oct 2026 19:24:32.945 * Starting automatic rewriting of AOF on 8926% growth
+31538:M 29 Oct 2026 19:24:32.950 * Creating AOF incr file appendonly.aof.3.incr.aof on background rewrite
+31538:M 29 Oct 2026 19:24:32.953 * Background append only file rewriting started by pid 31814
+31814:C 29 Oct 2026 19:24:33.433 * Successfully created the temporary AOF base file temp-rewriteaof-bg-31814.aof
+31814:C 29 Oct 2026 19:24:33.438 * Fork CoW for AOF rewrite: current 10 MB, peak 10 MB, average 9 MB
+31538:M 29 Oct 2026 19:24:33.470 * Background AOF rewrite terminated with success
+31538:M 29 Oct 2026 19:24:33.470 * Successfully renamed the temporary AOF base file temp-rewriteaof-bg-31814.aof into appendonly.aof.3.base.rdb
+31538:M 29 Oct 2026 19:24:33.490 * Removing the history file appendonly.aof.2.incr.aof in the background
+31538:M 29 Oct 2026 19:24:33.490 * Removing the history file appendonly.aof.2.base.rdb in the background
+31538:M 29 Oct 2026 19:24:33.538 * Background AOF rewrite finished successfully
+31538:M 29 Oct 2026 19:24:46.478 * Starting automatic rewriting of AOF on 827% growth
+31538:M 29 Oct 2026 19:24:46.482 * Creating AOF incr file appendonly.aof.4.incr.aof on background rewrite
+31538:M 29 Oct 2026 19:24:46.489 * Background append only file rewriting started by pid 32003
+32003:C 29 Oct 2026 19:24:47.151 * Successfully created the temporary AOF base file temp-rewriteaof-bg-32003.aof
+32003:C 29 Oct 2026 19:24:47.154 * Fork CoW for AOF rewrite: current 11 MB, peak 11 MB, average 10 MB
+31538:M 29 Oct 2026 19:24:47.212 * Background AOF rewrite terminated with success
+31538:M 29 Oct 2026 19:24:47.212 * Successfully renamed the temporary AOF base file temp-rewriteaof-bg-32003.aof into appendonly.aof.4.base.rdb
+31538:M 29 Oct 2026 19:24:47.213 * Removing the history file appendonly.aof.3.incr.aof in the background
+31538:M 29 Oct 2026 19:24:47.213 * Removing the history file appendonly.aof.3.base.rdb in the background
+31538:M 29 Oct 2026 19:24:47.228 * Background AOF rewrite finished successfully
+31538:signal-handler (1793262300) Received SIGTERM scheduling shutdown...
+31538:M 29 Oct 2026 19:25:00.345 # User requested shutdown...
+31538:M 29 Oct 2026 19:25:00.345 * Calling fsync() on the AOF file.
+31538:M 29 Oct 2026 19:25:00.345 # Redis is now ready to exit, bye bye...

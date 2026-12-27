@@ -1,0 +1,137 @@
+{
+  "config": {
+    "Design": "redislua",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.02,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "kill-redis@8s",
+    "Out": "results/runs/faults-wallet-redislua-restart-1",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 242098,
+    "dup_ops": 4796,
+    "results": {
+      "applied": 237783,
+      "rejected": 9111
+    },
+    "elapsed_sec": 30.001118988,
+    "throughput_ops_per_sec": 8068.866666666667,
+    "latency_ms": {
+      "max": 4344.679122,
+      "p50": 2.731966,
+      "p95": 7.78578,
+      "p99": 14.305422,
+      "p999": 29.215812
+    },
+    "retries": 242
+  },
+  "check": {
+    "ops": 246894,
+    "results": {
+      "applied": 237783,
+      "rejected": 9111
+    },
+    "dup_submissions": 4796,
+    "applied_transfers": 233181,
+    "recorded_rejections": 8917,
+    "violations": null,
+    "ok": true
+  },
+  "check_postgres": {
+    "ops": 246894,
+    "results": {
+      "applied": 237783,
+      "rejected": 9111
+    },
+    "dup_submissions": 4796,
+    "applied_transfers": 233181,
+    "recorded_rejections": 8917,
+    "violations": null,
+    "ok": true
+  },
+  "redis_postgres_agreement": "identical",
+  "e2e_latency_ms": {
+    "max": 4033.178327,
+    "p50": 2477.277928,
+    "p99": 3913.8433028799996,
+    "p999": 3992.831801
+  },
+  "drain_sec": 4.838874568,
+  "fault_log": [
+    "t=  8.0s kill -9 redis primary (appendfsync everysec)",
+    "t=  9.0s redis primary restarted from its AOF"
+  ],
+  "fault_events": [
+    {
+      "kind": "crash",
+      "what": "redis primary kill -9",
+      "at_ns": 1793261363727593954
+    },
+    {
+      "kind": "restart",
+      "what": "redis",
+      "at_ns": 1793261364731565748
+    }
+  ],
+  "recovery": [
+    {
+      "fault": "redis primary kill -9",
+      "at_sec": 8.008004038,
+      "client_outage_ms": 2763.226373,
+      "resume_after_restart_ms": 1761.585449,
+      "recover_to_90pct_ms": 2800
+    }
+  ],
+  "cpu": {
+    "server_cpu_sec": 26.64,
+    "client_cpu_sec": 7.530619,
+    "ops": 246894,
+    "server_cpu_sec_per_million_ops": 107.90055651413158,
+    "client_cpu_sec_per_million_ops": 30.501425713059046
+  },
+  "ok": true
+}

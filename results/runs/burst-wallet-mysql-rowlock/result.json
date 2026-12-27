@@ -1,0 +1,100 @@
+{
+  "config": {
+    "Design": "mysql-rowlock",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 128,
+    "Rate": 500,
+    "BurstSecs": 10,
+    "DupFrac": 0.01,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "",
+    "Out": "results/runs/burst-wallet-mysql-rowlock",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 60000,
+    "dup_ops": 580,
+    "results": {
+      "applied": 58445,
+      "rejected": 2135
+    },
+    "elapsed_sec": 110.764880765,
+    "throughput_ops_per_sec": 487.3333333333333,
+    "latency_ms": {
+      "max": 80765.256142,
+      "p50": 32502.408755,
+      "p95": 76477.529413,
+      "p99": 79932.548952,
+      "p999": 80682.660504
+    },
+    "burst_latency_ms": {
+      "max": 80765.256142,
+      "p50": 39832.685876,
+      "p95": 77149.852832,
+      "p99": 80073.517508,
+      "p999": 80699.187744
+    },
+    "retries": 0
+  },
+  "check": {
+    "ops": 60580,
+    "results": {
+      "applied": 58445,
+      "rejected": 2135
+    },
+    "dup_submissions": 580,
+    "applied_transfers": 57886,
+    "recorded_rejections": 2114,
+    "violations": null,
+    "ok": true
+  },
+  "fault_log": null,
+  "cpu": {
+    "server_cpu_sec": 102.33,
+    "client_cpu_sec": 35.528666,
+    "ops": 60580,
+    "server_cpu_sec_per_million_ops": 1689.1713436777816,
+    "client_cpu_sec_per_million_ops": 586.4751733245296
+  },
+  "ok": true
+}

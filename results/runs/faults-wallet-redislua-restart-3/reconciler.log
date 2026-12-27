@@ -1,0 +1,15 @@
+19:22:49.115194 reconciler: read: read tcp 127.0.0.1:47012->127.0.0.1:6399: read: connection reset by peer
+19:22:49.316384 reconciler: read: EOF
+19:22:49.517240 reconciler: read: read tcp 127.0.0.1:47720->127.0.0.1:6399: read: connection reset by peer
+19:22:49.718550 reconciler: read: read tcp 127.0.0.1:47866->127.0.0.1:6399: read: connection reset by peer
+19:22:49.919456 reconciler: read: EOF
+19:22:50.178848 reconciler: read: LOADING Redis is loading the dataset in memory
+19:22:50.382684 reconciler: read: LOADING Redis is loading the dataset in memory
+19:22:50.585224 reconciler: read: LOADING Redis is loading the dataset in memory
+19:22:50.788372 reconciler: read: LOADING Redis is loading the dataset in memory
+19:22:50.992615 reconciler: read: LOADING Redis is loading the dataset in memory
+19:22:51.198740 reconciler: read: LOADING Redis is loading the dataset in memory
+19:22:51.400895 reconciler: read: LOADING Redis is loading the dataset in memory
+19:22:51.603557 reconciler: read: LOADING Redis is loading the dataset in memory
+19:23:20.936779 reconciler: read: EOF
+19:23:21.137230 reconciler stopped: applied=246901

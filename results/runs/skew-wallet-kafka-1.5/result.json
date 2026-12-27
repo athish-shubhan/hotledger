@@ -1,0 +1,99 @@
+{
+  "config": {
+    "Design": "kafka",
+    "WriterProfile": false,
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 64,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.01,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "",
+    "Out": "results/runs/skew-wallet-kafka-1.5",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 138749,
+    "dup_ops": 1359,
+    "results": {
+      "enqueued": 140108
+    },
+    "elapsed_sec": 30.012308923,
+    "throughput_ops_per_sec": 4622.866666666667,
+    "latency_ms": {
+      "max": 70.19234,
+      "p50": 11.843858,
+      "p95": 27.794648,
+      "p99": 37.669258,
+      "p999": 60.251961
+    },
+    "retries": 0
+  },
+  "check": {
+    "ops": 140108,
+    "results": {
+      "enqueued": 140108
+    },
+    "dup_submissions": 1359,
+    "applied_transfers": 133717,
+    "recorded_rejections": 5032,
+    "violations": null,
+    "ok": true
+  },
+  "e2e_latency_ms": {
+    "max": 166.993609,
+    "p50": 53.685357,
+    "p99": 115.28506423999991,
+    "p999": 144.07686648400463
+  },
+  "drain_sec": 0.257602483,
+  "fault_log": null,
+  "cpu": {
+    "server_cpu_sec": 37.15,
+    "client_cpu_sec": 3.926946,
+    "ops": 140108,
+    "server_cpu_sec_per_million_ops": 265.15259656836156,
+    "client_cpu_sec_per_million_ops": 28.027992691352384
+  },
+  "ok": true
+}

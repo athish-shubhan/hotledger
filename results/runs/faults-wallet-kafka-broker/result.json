@@ -1,0 +1,125 @@
+{
+  "config": {
+    "Design": "kafka",
+    "WriterProfile": false,
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.02,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "kill-broker@10s",
+    "Out": "results/runs/faults-wallet-kafka-broker",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 33062,
+    "dup_ops": 672,
+    "results": {
+      "enqueued": 33702,
+      "unknown": 32
+    },
+    "elapsed_sec": 67.088309609,
+    "throughput_ops_per_sec": 1101,
+    "latency_ms": {
+      "max": 40.923366,
+      "p50": 8.367272,
+      "p95": 18.152064,
+      "p99": 26.25615,
+      "p999": 33.344659
+    },
+    "retries": 160
+  },
+  "check": {
+    "ops": 33734,
+    "results": {
+      "enqueued": 33702,
+      "unknown": 32
+    },
+    "dup_submissions": 672,
+    "applied_transfers": 31828,
+    "recorded_rejections": 1225,
+    "violations": null,
+    "ok": true
+  },
+  "e2e_latency_ms": {
+    "max": 2364.477181,
+    "p50": 51.243216,
+    "p99": 102.16016484,
+    "p999": 122.79857688799903
+  },
+  "drain_sec": 0.006357858,
+  "fault_log": [
+    "t= 10.0s kill -9 broker",
+    "t= 12.0s broker restarted from its data dir"
+  ],
+  "fault_events": [
+    {
+      "kind": "crash",
+      "what": "broker kill -9",
+      "at_ns": 1793263913748378449
+    },
+    {
+      "kind": "restart",
+      "what": "broker",
+      "at_ns": 1793263915750331621
+    }
+  ],
+  "recovery": [
+    {
+      "fault": "broker kill -9",
+      "at_sec": 10.008216116,
+      "client_outage_ms": 0,
+      "recover_to_90pct_ms": -1,
+      "apply_outage_ms": 2323.827685
+    }
+  ],
+  "cpu": {
+    "server_cpu_sec": 11.25,
+    "client_cpu_sec": 1.272885,
+    "ops": 33702,
+    "server_cpu_sec_per_million_ops": 333.8080826063735,
+    "client_cpu_sec_per_million_ops": 37.768826775859
+  },
+  "ok": true
+}

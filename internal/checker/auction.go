@@ -16,6 +16,8 @@ package checker
 //	A8 linearizable        the history of bids and reads on each auction is linearizable against
 //	                       model.AuctionRules: decided exactly for every auction by the chain checker
 //	                       (linchain.go), and by Porcupine for every auction narrow enough for it
+//	A9 closed stays closed once a bid is refused as closed, the auction's high (and so its winner) never
+//	                       changes. A8 cannot see this when the two requests overlap.
 
 import (
 	"fmt"
@@ -41,10 +43,11 @@ type AuctionReport struct {
 	Accepted         int            `json:"accepted_bids"`
 	RecordedRejected int            `json:"recorded_rejections"`
 	ClosedRejections int            `json:"closed_rejections"`
-	// closed rejections of bids the client sent before the auction's final
-	// deadline: the bid lost to queueing between the client and the point
-	// where the design stamps receive time
-	ClosedSentInTime int         `json:"closed_but_sent_before_deadline"`
+	// Bids refused as closed although their due time (or the time they were
+	// really sent) was before the final deadline. Due but not sent in time
+	// means the load generator was behind, not the design.
+	ClosedDueInTime  int         `json:"closed_due_in_time"`
+	ClosedSentInTime int         `json:"closed_sent_in_time"`
 	Extensions       int         `json:"deadline_extensions"`
 	LinChecked       int         `json:"lin_auctions_checked"` // exact chain checker, every auction
 	LinOK            int         `json:"lin_ok"`
@@ -94,7 +97,7 @@ func width(h []porcupine.Operation) int {
 	return best
 }
 
-// CheckAuction runs A1-A8.
+// CheckAuction runs A1-A9.
 func CheckAuction(rules model.AuctionRules, init map[int64]model.AuctionState, ops []history.Op, snap model.AuctionSnapshot, lo LinOptions) AuctionReport {
 	c := &collector{m: map[string]*Violation{}}
 	r := AuctionReport{Ops: len(ops), Results: map[string]int{}}
@@ -104,6 +107,7 @@ func CheckAuction(rules model.AuctionRules, init map[int64]model.AuctionState, o
 		first     history.Op
 		attempts  []history.Op
 		minInvoke int64
+		minDue    int64 // earliest of the submissions; the send time for one without a due time
 		maxDone   int64
 		known     []history.Op
 	}
@@ -122,13 +126,18 @@ func CheckAuction(rules model.AuctionRules, init map[int64]model.AuctionState, o
 		if op.Dup {
 			r.DupSubmissions++
 		}
+		due := op.Due
+		if due == 0 {
+			due = op.Invoke
+		}
 		g := groups[op.ID]
 		if g == nil {
-			g = &group{first: op, minInvoke: op.Invoke, maxDone: op.Complete}
+			g = &group{first: op, minInvoke: op.Invoke, minDue: due, maxDone: op.Complete}
 			groups[op.ID] = g
 		}
 		g.attempts = append(g.attempts, op)
 		g.minInvoke = min(g.minInvoke, op.Invoke)
+		g.minDue = min(g.minDue, due)
 		g.maxDone = max(g.maxDone, op.Complete)
 		if op.Result == "applied" || op.Result == "rejected" {
 			g.known = append(g.known, op)
@@ -151,6 +160,10 @@ func CheckAuction(rules model.AuctionRules, init map[int64]model.AuctionState, o
 			r.RecordedRejected++
 			if b.Reason == model.ReasonClosed {
 				r.ClosedRejections++
+				if fin, ok := snap.Auctions[b.Auction]; ok && fin.High != b.High {
+					c.add("A9 closed stays closed", "auction %d: bid %d refused as closed at high %d, the auction ended at %d",
+						b.Auction, b.ID, b.High, fin.High)
+				}
 			}
 		}
 		g, ok := groups[b.ID]
@@ -175,8 +188,13 @@ func CheckAuction(rules model.AuctionRules, init map[int64]model.AuctionState, o
 		if !ok || b.Accepted || b.Reason != model.ReasonClosed {
 			continue
 		}
-		if fin, ok := snap.Auctions[b.Auction]; ok && g.minInvoke/1000 < fin.DeadlineUs {
-			r.ClosedSentInTime++
+		if fin, ok := snap.Auctions[b.Auction]; ok {
+			if g.minInvoke/1000 < fin.DeadlineUs {
+				r.ClosedSentInTime++
+			}
+			if g.minDue/1000 < fin.DeadlineUs {
+				r.ClosedDueInTime++
+			}
 		}
 	}
 
@@ -221,7 +239,7 @@ func CheckAuction(rules model.AuctionRules, init map[int64]model.AuctionState, o
 	// A3, A7
 	for id, g := range groups {
 		b, inRec := rec[id]
-		seen := ""
+		seen, lost := "", false
 		for _, op := range g.known {
 			if seen != "" && seen != op.Result {
 				c.add("A7 consistent replies", "bid %d answered both %s and %s", id, seen, op.Result)
@@ -229,6 +247,10 @@ func CheckAuction(rules model.AuctionRules, init map[int64]model.AuctionState, o
 			seen = op.Result
 			switch {
 			case op.Result == "applied" && !(inRec && b.Accepted):
+				if lost {
+					continue // the duplicate of a lost bid is the same lost bid
+				}
+				lost = true
 				c.add("A3 no lost bids", "bid %d (auction %d, %d) acked accepted, not accepted in the final record", id, op.Auction, op.Amount)
 			case op.Result == "rejected" && inRec && b.Accepted:
 				c.add("A3 no lost bids", "bid %d acked rejected (%s) but accepted in the record", id, op.Reason)
@@ -333,7 +355,7 @@ func (r AuctionReport) String() string {
 	fmt.Fprintf(&b, "linearizability (Porcupine): %d auctions, %d ops, ok=%d illegal=%v timeouts=%d skipped (too concurrent)=%d in %.1fs\n",
 		r.PorcupineChecked, r.PorcupineOps, r.PorcupineOK, r.PorcupineIllegal, r.PorcupineUnknown, r.PorcupineSkipped, r.PorcupineSeconds)
 	if r.OK {
-		b.WriteString("ALL AUCTION INVARIANTS HOLD (A1-A8)\n")
+		b.WriteString("ALL AUCTION INVARIANTS HOLD (A1-A9)\n")
 		return b.String()
 	}
 	for _, v := range r.Violations {

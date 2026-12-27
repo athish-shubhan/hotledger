@@ -39,9 +39,13 @@ type Summary struct {
 	ThroughputOps float64            `json:"throughput_ops_per_sec"` // ops with a known outcome / run duration
 	LatencyMs     map[string]float64 `json:"latency_ms"`             // over non-duplicate ops with a known outcome
 	BurstLatency  map[string]float64 `json:"burst_latency_ms,omitempty"`
-	ReadLatency   map[string]float64 `json:"read_latency_ms,omitempty"` // auctions: plain reads
-	Retries       int64              `json:"retries"`
-	DesignStats   map[string]int64   `json:"design_stats,omitempty"`
+	// The two parts of BurstLatency. With a fixed number of workers a slow system makes requests wait
+	// here, in the load generator, before they are sent. That wait is not time spent in the database.
+	BurstClientQueue map[string]float64 `json:"burst_client_queue_ms,omitempty"`
+	BurstService     map[string]float64 `json:"burst_service_ms,omitempty"`
+	ReadLatency      map[string]float64 `json:"read_latency_ms,omitempty"` // auctions: plain reads
+	Retries          int64              `json:"retries"`
+	DesignStats      map[string]int64   `json:"design_stats,omitempty"`
 }
 
 type statser interface{ Stats() map[string]int64 }
@@ -59,12 +63,15 @@ func Run(ctx context.Context, cfg Config, led designs.Ledger, hw *history.Writer
 		mu      sync.Mutex
 		lats    []time.Duration
 		blats   []time.Duration
+		queued  []time.Duration // burst: due -> sent, waiting for a free worker in this process
+		served  []time.Duration // burst: sent -> answered
 		results = map[string]int64{}
 		ops     int64
 		dups    int64
 		inTime  int64
 	)
-	record := func(op history.Op, lat time.Duration, burst bool) {
+	record := func(op history.Op, start, sent, done time.Time, burst bool) {
+		lat := done.Sub(start)
 		hw.Record(op)
 		mu.Lock()
 		results[op.Result]++
@@ -76,6 +83,8 @@ func Run(ctx context.Context, cfg Config, led designs.Ledger, hw *history.Writer
 				lats = append(lats, lat)
 				if burst {
 					blats = append(blats, lat)
+					queued = append(queued, sent.Sub(start))
+					served = append(served, done.Sub(sent))
 				}
 				if op.Complete <= end.UnixNano() {
 					inTime++
@@ -146,7 +155,7 @@ func Run(ctx context.Context, cfg Config, led designs.Ledger, hw *history.Writer
 			for {
 				i := seq.Add(1) - 1
 				var t model.Transfer
-				invoke := time.Now()
+				start := time.Now() // latency counts from here: the due time in open loop
 				burst := false
 				if total >= 0 {
 					if i >= total {
@@ -157,7 +166,7 @@ func Run(ctx context.Context, cfg Config, led designs.Ledger, hw *history.Writer
 					if d := time.Until(at); d > 0 {
 						time.Sleep(d)
 					}
-					invoke = at
+					start = at
 				} else if time.Now().After(end) || ctx.Err() != nil {
 					return
 				}
@@ -178,22 +187,23 @@ func Run(ctx context.Context, cfg Config, led designs.Ledger, hw *history.Writer
 						o, att, e := submit(t)
 						op := history.FromTransfer(t)
 						op.Invoke, op.Complete, op.Result, op.Attempts, op.Dup, op.Err = s.UnixNano(), time.Now().UnixNano(), o.String(), att, true, e
-						record(op, 0, false)
+						record(op, time.Time{}, time.Time{}, time.Time{}, false)
 					}()
 					dup = false
 				}
+				sent := time.Now()
 				o, att, e := submit(t)
 				done := time.Now()
 				op := history.FromTransfer(t)
-				op.Invoke, op.Complete, op.Result, op.Attempts, op.Err = invoke.UnixNano(), done.UnixNano(), o.String(), att, e
-				record(op, done.Sub(invoke), burst)
+				op.Invoke, op.Due, op.Complete, op.Result, op.Attempts, op.Err = sent.UnixNano(), start.UnixNano(), done.UnixNano(), o.String(), att, e
+				record(op, start, sent, done, burst)
 				if dup {
 					// late duplicate: the same key resubmitted after the answer
 					s := time.Now()
 					o2, att2, e2 := submit(t)
 					op2 := history.FromTransfer(t)
 					op2.Invoke, op2.Complete, op2.Result, op2.Attempts, op2.Dup, op2.Err = s.UnixNano(), time.Now().UnixNano(), o2.String(), att2, true, e2
-					record(op2, 0, false)
+					record(op2, time.Time{}, time.Time{}, time.Time{}, false)
 				}
 				dupWG.Wait()
 			}
@@ -209,6 +219,8 @@ func Run(ctx context.Context, cfg Config, led designs.Ledger, hw *history.Writer
 	}
 	if len(blats) > 0 {
 		s.BurstLatency = percentiles(blats)
+		s.BurstClientQueue = percentiles(queued)
+		s.BurstService = percentiles(served)
 	}
 	if st, ok := led.(statser); ok {
 		s.DesignStats = st.Stats()

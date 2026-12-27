@@ -1,0 +1,101 @@
+{
+  "config": {
+    "Design": "kafka",
+    "WriterProfile": false,
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "inventory",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 0.99,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 64,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.01,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "",
+    "Out": "results/runs/skew-inventory-kafka-0.99",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 126181,
+    "dup_ops": 1196,
+    "results": {
+      "enqueued": 127377
+    },
+    "elapsed_sec": 30.008738751,
+    "throughput_ops_per_sec": 4205.066666666667,
+    "latency_ms": {
+      "max": 107.144594,
+      "p50": 12.410244,
+      "p95": 32.408094,
+      "p99": 48.725677,
+      "p999": 86.846891
+    },
+    "retries": 0
+  },
+  "check": {
+    "ops": 127377,
+    "results": {
+      "enqueued": 127377
+    },
+    "dup_submissions": 1196,
+    "applied_transfers": 126181,
+    "recorded_rejections": 0,
+    "violations": null,
+    "ok": true,
+    "hot_units_sold": 25842,
+    "hot_units_left": 1974158
+  },
+  "e2e_latency_ms": {
+    "max": 168.04332,
+    "p50": 32.178751,
+    "p99": 91.4287452,
+    "p999": 124.21331928000009
+  },
+  "drain_sec": 0.005113604,
+  "fault_log": null,
+  "cpu": {
+    "server_cpu_sec": 37.95,
+    "client_cpu_sec": 3.225082,
+    "ops": 127377,
+    "server_cpu_sec_per_million_ops": 297.93447796697995,
+    "client_cpu_sec_per_million_ops": 25.319186352324202
+  },
+  "ok": true
+}

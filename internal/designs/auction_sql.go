@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 
 	"hotledger/internal/model"
 	"hotledger/internal/store"
@@ -20,8 +21,15 @@ type Auctioneer interface {
 
 // ---------------------------------------------------------------------------
 // Design 1 for auctions: SELECT ... FOR UPDATE on the auction row, decide in
-// Go with model.AuctionRules, write the row and the bid record, commit. The
-// receive time is the transaction's start (transaction_timestamp()).
+// Go with model.AuctionRules, write the row and the bid record, commit.
+
+// A bid is stamped after the row lock is granted, so stamps follow decision order and nothing decided after
+// a "closed" answer can carry an earlier time. The clock is read one CTE above the lock: in the same select
+// list as FOR UPDATE it can be evaluated before the wait.
+const auctionLockSQL = `
+WITH cur AS MATERIALIZED (
+  SELECT high, bidder, deadline_us, hard_end_us FROM auctions WHERE id = $1 FOR UPDATE)
+SELECT high, bidder, deadline_us, hard_end_us, (extract(epoch FROM clock_timestamp()) * 1000000)::bigint FROM cur`
 
 type AuctionRowLock struct {
 	db     *sql.DB
@@ -47,11 +55,9 @@ func (d *AuctionRowLock) Bid(ctx context.Context, b model.Bid) (model.BidResult,
 	if r, ok, err := store.LookupBid(ctx, tx, b.ID); err != nil || ok {
 		return r, err
 	}
-	q := `SELECT high, bidder, deadline_us, hard_end_us, (extract(epoch FROM transaction_timestamp()) * 1000000)::bigint
-	      FROM auctions WHERE id = $1 FOR UPDATE`
+	q := auctionLockSQL
 	if d.noLock {
-		q = `SELECT high, bidder, deadline_us, hard_end_us, (extract(epoch FROM transaction_timestamp()) * 1000000)::bigint
-	      FROM auctions WHERE id = $1`
+		q = strings.Replace(q, " FOR UPDATE", "", 1)
 	}
 	s := model.AuctionState{ID: b.Auction}
 	var ts int64
@@ -93,52 +99,22 @@ func lookupBidAfterConflict(ctx context.Context, db *sql.DB, id int64) (model.Bi
 // ---------------------------------------------------------------------------
 // Design 2 for auctions: one statement. The CTE locks the auction row with
 // FOR UPDATE, which under READ COMMITTED returns the latest committed version
-// once the lock is granted (not the statement's snapshot), decides in SQL
-// with the same rules as model.AuctionRules, updates the row only if the bid
-// wins, and records the decision. The receive time is statement_timestamp().
-// A duplicate id fails the INSERT, which aborts the statement and with it the
-// UPDATE.
+// once the lock is granted (not the statement's snapshot), stamps the bid,
+// decides in SQL with the same rules as model.AuctionRules, updates the row
+// only if the bid wins, and records the decision. A duplicate id fails the
+// INSERT, which aborts the statement and with it the UPDATE.
 
 const auctionCondSQL = `
-WITH cur AS (
-  SELECT high, deadline_us, hard_end_us,
-         (extract(epoch FROM statement_timestamp()) * 1000000)::bigint AS ts
-  FROM auctions WHERE id = $2 FOR UPDATE),
+WITH cur AS MATERIALIZED (
+  SELECT high, deadline_us, hard_end_us FROM auctions WHERE id = $2 FOR UPDATE),
+stamped AS MATERIALIZED (
+  SELECT *, (extract(epoch FROM clock_timestamp()) * 1000000)::bigint AS ts FROM cur),
 dec AS (
   SELECT ts, high, deadline_us, hard_end_us,
          CASE WHEN ts > deadline_us THEN 'closed'
               WHEN $4 < greatest(high + $5, $6) THEN 'low'
               ELSE '' END AS reason
-  FROM cur),
-upd AS (
-  UPDATE auctions a SET high = $4, bidder = $3,
-         deadline_us = CASE WHEN $7 AND d.deadline_us - d.ts < $8
-                            THEN greatest(d.deadline_us, least(d.ts + $8, d.hard_end_us))
-                            ELSE d.deadline_us END
-  FROM dec d WHERE a.id = $2 AND d.reason = ''
-  RETURNING 1),
-ins AS (
-  INSERT INTO bids (id, auction, bidder, amount, accepted, reason, ts_us, high_after)
-  SELECT $1, $2, $3, $4, d.reason = '', d.reason, d.ts, CASE WHEN d.reason = '' THEN $4 ELSE d.high END
-  FROM dec d
-  RETURNING accepted, reason, ts_us, high_after)
-SELECT accepted, reason, ts_us, high_after FROM ins`
-
-// mutant "snapshot": the same statement without FOR UPDATE. The decision is
-// made against the statement's snapshot, so two concurrent bids can both
-// "beat" the same old high, and the conditional UPDATE then overwrites the
-// higher one with whichever commits last.
-const auctionCondSnapshotSQL = `
-WITH cur AS (
-  SELECT high, deadline_us, hard_end_us,
-         (extract(epoch FROM statement_timestamp()) * 1000000)::bigint AS ts
-  FROM auctions WHERE id = $2),
-dec AS (
-  SELECT ts, high, deadline_us, hard_end_us,
-         CASE WHEN ts > deadline_us THEN 'closed'
-              WHEN $4 < greatest(high + $5, $6) THEN 'low'
-              ELSE '' END AS reason
-  FROM cur),
+  FROM stamped),
 upd AS (
   UPDATE auctions a SET high = $4, bidder = $3,
          deadline_us = CASE WHEN $7 AND d.deadline_us - d.ts < $8
@@ -162,7 +138,9 @@ type AuctionCond struct {
 func NewAuctionCond(db *sql.DB, rules model.AuctionRules, mutant string) *AuctionCond {
 	q := auctionCondSQL
 	if mutant == "snapshot" {
-		q = auctionCondSnapshotSQL
+		// mutant "snapshot": no FOR UPDATE, so the decision is made against the statement's snapshot and
+		// two concurrent bids can both "beat" the same old high.
+		q = strings.Replace(q, " FOR UPDATE", "", 1)
 	}
 	return &AuctionCond{db: db, rules: rules, sql: q}
 }

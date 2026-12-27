@@ -47,13 +47,16 @@ func RunAuction(ctx context.Context, cfg AuctionConfig, d designs.Auctioneer, hw
 		mu      sync.Mutex
 		lats    []time.Duration
 		blats   []time.Duration
+		queued  []time.Duration // burst: due -> sent, waiting for a free worker in this process
+		served  []time.Duration // burst: sent -> answered
 		rlats   []time.Duration
 		results = map[string]int64{}
 		ops     int64
 		dups    int64
 		inTime  int64
 	)
-	record := func(op history.Op, lat time.Duration, burst bool) {
+	record := func(op history.Op, start, sent, done time.Time, burst bool) {
+		lat := done.Sub(start)
 		hw.Record(op)
 		mu.Lock()
 		results[op.Kind+":"+op.Result]++
@@ -68,6 +71,8 @@ func RunAuction(ctx context.Context, cfg AuctionConfig, d designs.Auctioneer, hw
 					lats = append(lats, lat)
 					if burst {
 						blats = append(blats, lat)
+						queued = append(queued, sent.Sub(start))
+						served = append(served, done.Sub(sent))
 					}
 				}
 				if op.Complete <= end.UnixNano() {
@@ -149,7 +154,7 @@ func RunAuction(ctx context.Context, cfg AuctionConfig, d designs.Auctioneer, hw
 			known := map[int64]int64{} // highest bid this worker has seen per auction
 			for {
 				i := seq.Add(1) - 1
-				invoke := time.Now()
+				start := time.Now() // latency counts from here: the due time in open loop
 				burst := false
 				if total >= 0 {
 					if i >= total {
@@ -160,7 +165,7 @@ func RunAuction(ctx context.Context, cfg AuctionConfig, d designs.Auctioneer, hw
 					if dl := time.Until(at); dl > 0 {
 						time.Sleep(dl)
 					}
-					invoke = at
+					start = at
 				} else if time.Now().After(end) || ctx.Err() != nil {
 					return
 				}
@@ -172,11 +177,12 @@ func RunAuction(ctx context.Context, cfg AuctionConfig, d designs.Auctioneer, hw
 				}
 				id := cfg.ClientID<<40 | i
 				if rng.Float64() < cfg.ReadFrac {
+					sent := time.Now()
 					actx, cancel := context.WithTimeout(ctx, cfg.AttemptTO)
 					s, err := d.Read(actx, a)
 					cancel()
 					done := time.Now()
-					op := history.Op{ID: id, Kind: "read", Auction: a, Invoke: invoke.UnixNano(), Complete: done.UnixNano(), Attempts: 1}
+					op := history.Op{ID: id, Kind: "read", Auction: a, Invoke: sent.UnixNano(), Due: start.UnixNano(), Complete: done.UnixNano(), Attempts: 1}
 					if err != nil {
 						op.Result, op.Err = "unknown", err.Error()
 					} else {
@@ -185,7 +191,7 @@ func RunAuction(ctx context.Context, cfg AuctionConfig, d designs.Auctioneer, hw
 							known[a] = s.High
 						}
 					}
-					record(op, done.Sub(invoke), burst)
+					record(op, start, sent, done, burst)
 					continue
 				}
 				b := model.Bid{ID: id, Auction: a, Bidder: 1 + rng.Int64N(cfg.Bidders), Amount: max(known[a], 9) + 1 + rng.Int64N(5)}
@@ -203,16 +209,17 @@ func RunAuction(ctx context.Context, cfg AuctionConfig, d designs.Auctioneer, hw
 						op := newOp()
 						op.Invoke, op.Complete, op.Attempts, op.Dup, op.Err = s.UnixNano(), time.Now().UnixNano(), att, true, e
 						fill(&op, r, ok)
-						record(op, 0, false)
+						record(op, time.Time{}, time.Time{}, time.Time{}, false)
 					}()
 					dup = false
 				}
+				sent := time.Now()
 				r, ok, att, e := submit(b)
 				done := time.Now()
 				op := newOp()
-				op.Invoke, op.Complete, op.Attempts, op.Err = invoke.UnixNano(), done.UnixNano(), att, e
+				op.Invoke, op.Due, op.Complete, op.Attempts, op.Err = sent.UnixNano(), start.UnixNano(), done.UnixNano(), att, e
 				fill(&op, r, ok)
-				record(op, done.Sub(invoke), burst)
+				record(op, start, sent, done, burst)
 				if ok && r.High > known[a] {
 					known[a] = r.High
 				}
@@ -222,7 +229,7 @@ func RunAuction(ctx context.Context, cfg AuctionConfig, d designs.Auctioneer, hw
 					op2 := newOp()
 					op2.Invoke, op2.Complete, op2.Attempts, op2.Dup, op2.Err = s.UnixNano(), time.Now().UnixNano(), att2, true, e2
 					fill(&op2, r2, ok2)
-					record(op2, 0, false)
+					record(op2, time.Time{}, time.Time{}, time.Time{}, false)
 				}
 				dupWG.Wait()
 			}
@@ -237,6 +244,8 @@ func RunAuction(ctx context.Context, cfg AuctionConfig, d designs.Auctioneer, hw
 	}
 	if len(blats) > 0 {
 		s.BurstLatency = percentiles(blats)
+		s.BurstClientQueue = percentiles(queued)
+		s.BurstService = percentiles(served)
 	}
 	if len(rlats) > 0 {
 		s.ReadLatency = percentiles(rlats)

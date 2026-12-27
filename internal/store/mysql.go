@@ -76,9 +76,9 @@ var mysqlSchema = []string{
 	    SELECT ok;
 	  END IF;
 	END`,
-	// Design 2 (auction). NOW(6) inside a routine is the start of the CALL,
-	// i.e. when the server received the bid. FOR UPDATE reads the latest
-	// committed row whatever the transaction's snapshot.
+	// Design 2 (auction). The bid is stamped after the row lock (SYSDATE is
+	// the time of evaluation), so stamps follow decision order. FOR UPDATE
+	// reads the latest committed row whatever the transaction's snapshot.
 	`CREATE PROCEDURE place_bid(IN p_id BIGINT, IN p_auc BIGINT, IN p_bidder BIGINT, IN p_amt BIGINT,
 	                            IN p_inc BIGINT, IN p_reserve BIGINT, IN p_ext BOOLEAN, IN p_window BIGINT)
 	BEGIN
@@ -87,9 +87,9 @@ var mysqlSchema = []string{
 	  DECLARE v_reason VARCHAR(8) DEFAULT '';
 	  DECLARE CONTINUE HANDLER FOR 1062 SET dup = 1;
 	  DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN ROLLBACK; RESIGNAL; END;
-	  SET v_ts = CAST(UNIX_TIMESTAMP(NOW(6)) * 1000000 AS SIGNED);
 	  START TRANSACTION;
 	  SELECT high, deadline_us, hard_end_us INTO v_high, v_dl, v_hard FROM auctions WHERE id = p_auc FOR UPDATE;
+	  SET v_ts = CAST(UNIX_TIMESTAMP(SYSDATE(6)) * 1000000 AS SIGNED);
 	  IF v_ts > v_dl THEN
 	    SET v_reason = 'closed';
 	  ELSEIF p_amt < GREATEST(v_high + p_inc, p_reserve) THEN
@@ -176,7 +176,7 @@ func InitMySQL(ctx context.Context, db *sql.DB, l model.Layout) error {
 }
 
 func SnapshotMySQL(ctx context.Context, db *sql.DB) (model.State, error) {
-	st := model.State{Balances: map[int64]int64{}, Extra: map[string]string{}}
+	st := model.State{Balances: map[int64]int64{}, Negative: map[int64]string{}}
 	rows, err := db.QueryContext(ctx, `SELECT id, slot, balance FROM accounts`)
 	if err != nil {
 		return st, err
@@ -190,7 +190,7 @@ func SnapshotMySQL(ctx context.Context, db *sql.DB) (model.State, error) {
 		}
 		st.Balances[id] += bal
 		if bal < 0 {
-			st.Negative = append(st.Negative, fmt.Sprintf("account %d slot %d balance %d", id, slot, bal))
+			st.Negative[id] = fmt.Sprintf("account %d slot %d balance %d", id, slot, bal)
 		}
 	}
 	rows.Close()

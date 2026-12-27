@@ -1,0 +1,96 @@
+{
+  "config": {
+    "Design": "escrow",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "inventory",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 2,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 64,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.01,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "",
+    "Out": "results/runs/skew-inventory-escrow-2.0",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 99269,
+    "dup_ops": 950,
+    "results": {
+      "applied": 100219
+    },
+    "elapsed_sec": 30.005946939,
+    "throughput_ops_per_sec": 3306.8333333333335,
+    "latency_ms": {
+      "max": 227.463575,
+      "p50": 17.14005,
+      "p95": 36.750746,
+      "p99": 53.264965,
+      "p999": 92.206445
+    },
+    "retries": 0,
+    "design_stats": {
+      "soldout_hint_rejections": 0,
+      "withdraw_consolidations": 0,
+      "withdraw_fast_path": 99269
+    }
+  },
+  "check": {
+    "ops": 100219,
+    "results": {
+      "applied": 100219
+    },
+    "dup_submissions": 950,
+    "applied_transfers": 99269,
+    "recorded_rejections": 0,
+    "violations": null,
+    "ok": true
+  },
+  "fault_log": null,
+  "cpu": {
+    "server_cpu_sec": 48.94,
+    "client_cpu_sec": 7.679581,
+    "ops": 100219,
+    "server_cpu_sec_per_million_ops": 488.33055608218,
+    "client_cpu_sec_per_million_ops": 76.62799469162535
+  },
+  "ok": true
+}

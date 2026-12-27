@@ -9,6 +9,7 @@ package writer
 // profile (`-cpuprofile`) shows where the rest of the time goes.
 
 import (
+	"log"
 	"slices"
 	"sync"
 
@@ -65,6 +66,7 @@ func (b *batchPlan) decode(recs []*kgo.Record, stored int64) int64 {
 		last = r.Offset
 		t, enq, err := designs.DecodeTransfer(r.Value)
 		if err != nil {
+			skipped(r, err)
 			continue
 		}
 		if _, dup := b.seen[t.ID]; dup {
@@ -74,6 +76,11 @@ func (b *batchPlan) decode(recs []*kgo.Record, stored int64) int64 {
 		b.cmds = append(b.cmds, cmd{t, enq})
 	}
 	return last
+}
+
+// skipped reports a record the writer cannot apply. The offset moves past it; the run fails on this line.
+func skipped(r *kgo.Record, err error) {
+	log.Printf("writer: skipped malformed record %s/%d@%d: %v", r.Topic, r.Partition, r.Offset, err)
 }
 
 // ids returns the command ids (reusing the tid column as scratch).

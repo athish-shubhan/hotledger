@@ -1,0 +1,169 @@
+{
+  "config": {
+    "Design": "condupdate",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.02,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "pg-restart@6s,pg-partition@14s+4s,pg-reset@22s",
+    "Out": "results/runs/faults-auction-condupdate",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": true,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 20000000000,
+      "OtherMin": 5000000000,
+      "OtherMax": 40000000000,
+      "HardMax": 6000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 26662,
+    "dup_ops": 468,
+    "results": {
+      "bid:applied": 4294,
+      "bid:rejected": 20217,
+      "read:ok": 2619
+    },
+    "elapsed_sec": 30.074693918,
+    "throughput_ops_per_sec": 887.6666666666666,
+    "latency_ms": {
+      "max": 4505.216354,
+      "p50": 9.315598,
+      "p95": 112.878309,
+      "p99": 203.842944,
+      "p999": 4024.819403
+    },
+    "read_latency_ms": {
+      "max": 359.755089,
+      "p50": 1.299107,
+      "p95": 8.950234,
+      "p99": 21.138939,
+      "p999": 33.428948
+    },
+    "retries": 243
+  },
+  "check": {
+    "ops": 0,
+    "results": null,
+    "dup_submissions": 0,
+    "applied_transfers": 0,
+    "recorded_rejections": 0,
+    "violations": null,
+    "ok": false
+  },
+  "fault_log": [
+    "t=  6.2s postgres crashed (stop -m immediate)",
+    "t= 11.0s postgres restarted (crash recovery done)",
+    "t= 14.0s network partition clients\u003c-\u003epostgres for 4s",
+    "t= 18.0s partition healed (held bytes delivered late)",
+    "t= 22.0s reset every client\u003c-\u003epostgres connection"
+  ],
+  "fault_events": [
+    {
+      "kind": "crash",
+      "what": "postgres crash",
+      "at_ns": 1793262796847110108
+    },
+    {
+      "kind": "restart",
+      "what": "postgres",
+      "at_ns": 1793262801669401956
+    },
+    {
+      "kind": "partition",
+      "what": "partition clients\u003c-\u003edatabase",
+      "at_ns": 1793262804673342523
+    },
+    {
+      "kind": "heal",
+      "what": "partition",
+      "at_ns": 1793262808674761300
+    }
+  ],
+  "recovery": [
+    {
+      "fault": "postgres crash",
+      "at_sec": 6.190302173,
+      "client_outage_ms": 4002.561495,
+      "resume_after_restart_ms": 1.804094,
+      "recover_to_90pct_ms": 2700
+    },
+    {
+      "fault": "partition clients\u003c-\u003edatabase",
+      "at_sec": 14.016534588,
+      "client_outage_ms": 4001.920997,
+      "resume_after_restart_ms": 11.10363,
+      "recover_to_90pct_ms": 3900
+    }
+  ],
+  "cpu": {
+    "server_cpu_sec": 14.47,
+    "client_cpu_sec": 4.584697,
+    "ops": 27130,
+    "server_cpu_sec_per_million_ops": 533.3579063767047,
+    "client_cpu_sec_per_million_ops": 168.9899373387394
+  },
+  "auction_check": {
+    "ops": 27130,
+    "bids": 24511,
+    "reads": 2619,
+    "results": {
+      "bid:applied": 4294,
+      "bid:rejected": 20217,
+      "read:ok": 2619
+    },
+    "dup_submissions": 468,
+    "accepted_bids": 4211,
+    "recorded_rejections": 19832,
+    "closed_rejections": 4218,
+    "deadline_extensions": 887,
+    "lin_auctions_checked": 200,
+    "lin_ok": 200,
+    "lin_ops_checked": 26662,
+    "lin_seconds": 0.018968246,
+    "porcupine_auctions_checked": 198,
+    "porcupine_ops_checked": 12096,
+    "porcupine_ok": 198,
+    "porcupine_timeouts": 0,
+    "porcupine_skipped_too_concurrent": 2,
+    "porcupine_seconds": 0.041779201,
+    "violations": null,
+    "ok": true
+  },
+  "ok": true
+}

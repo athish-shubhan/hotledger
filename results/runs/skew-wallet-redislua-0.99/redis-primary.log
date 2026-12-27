@@ -1,0 +1,47 @@
+6377:C 29 Oct 2026 14:57:49.743 # oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+6377:C 29 Oct 2026 14:57:49.743 # Redis version=7.0.15, bits=64, commit=00000000, modified=0, pid=6377, just started
+6377:C 29 Oct 2026 14:57:49.743 # Configuration loaded
+6377:M 29 Oct 2026 14:57:49.744 * monotonic clock: POSIX clock_gettime
+6377:M 29 Oct 2026 14:57:49.744 # Warning: Could not create server TCP listening socket ::*:6390: unable to bind socket, errno: 97
+6377:M 29 Oct 2026 14:57:49.744 * Running mode=standalone, port=6390.
+6377:M 29 Oct 2026 14:57:49.744 # Server initialized
+6377:M 29 Oct 2026 14:57:49.744 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+6377:M 29 Oct 2026 14:57:49.746 * Creating AOF base file appendonly.aof.1.base.rdb on server start
+6377:M 29 Oct 2026 14:57:49.746 * Creating AOF incr file appendonly.aof.1.incr.aof on server start
+6377:M 29 Oct 2026 14:57:49.746 * Ready to accept connections
+6377:M 29 Oct 2026 14:57:49.754 * Replica 127.0.0.1:6391 asks for synchronization
+6377:M 29 Oct 2026 14:57:49.754 * Full resync requested by replica 127.0.0.1:6391
+6377:M 29 Oct 2026 14:57:49.754 * Replication backlog created, my new replication IDs are '6c6541377378f5f44563f8f4efa42ef72a7d6d94' and '0000000000000000000000000000000000000000'
+6377:M 29 Oct 2026 14:57:49.754 * Delay next BGSAVE for diskless SYNC
+6377:M 29 Oct 2026 14:57:54.768 * Starting BGSAVE for SYNC with target: replicas sockets
+6377:M 29 Oct 2026 14:57:54.769 * Background RDB transfer started by pid 6398
+6398:C 29 Oct 2026 14:57:54.809 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB
+6377:M 29 Oct 2026 14:57:54.809 # Diskless rdb transfer, done reading from pipe, 1 replicas still up.
+6377:M 29 Oct 2026 14:57:54.855 * Background RDB transfer terminated with success
+6377:M 29 Oct 2026 14:57:54.855 * Streamed RDB transfer with replica 127.0.0.1:6391 succeeded (socket). Waiting for REPLCONF ACK from slave to enable streaming
+6377:M 29 Oct 2026 14:57:54.855 * Synchronization with replica 127.0.0.1:6391 succeeded
+6377:M 29 Oct 2026 14:58:07.438 * Starting automatic rewriting of AOF on 6717865700% growth
+6377:M 29 Oct 2026 14:58:07.439 * Creating AOF incr file appendonly.aof.2.incr.aof on background rewrite
+6377:M 29 Oct 2026 14:58:07.440 * Background append only file rewriting started by pid 6440
+6440:C 29 Oct 2026 14:58:07.663 * Successfully created the temporary AOF base file temp-rewriteaof-bg-6440.aof
+6440:C 29 Oct 2026 14:58:07.664 * Fork CoW for AOF rewrite: current 9 MB, peak 9 MB, average 8 MB
+6377:M 29 Oct 2026 14:58:07.749 * Background AOF rewrite terminated with success
+6377:M 29 Oct 2026 14:58:07.749 * Successfully renamed the temporary AOF base file temp-rewriteaof-bg-6440.aof into appendonly.aof.2.base.rdb
+6377:M 29 Oct 2026 14:58:07.760 * Removing the history file appendonly.aof.1.incr.aof in the background
+6377:M 29 Oct 2026 14:58:07.760 * Removing the history file appendonly.aof.1.base.rdb in the background
+6377:M 29 Oct 2026 14:58:07.789 * Background AOF rewrite finished successfully
+6377:M 29 Oct 2026 14:58:17.707 * Starting automatic rewriting of AOF on 911% growth
+6377:M 29 Oct 2026 14:58:17.709 * Creating AOF incr file appendonly.aof.3.incr.aof on background rewrite
+6377:M 29 Oct 2026 14:58:17.715 * Background append only file rewriting started by pid 6457
+6457:C 29 Oct 2026 14:58:18.201 * Successfully created the temporary AOF base file temp-rewriteaof-bg-6457.aof
+6457:C 29 Oct 2026 14:58:18.202 * Fork CoW for AOF rewrite: current 10 MB, peak 10 MB, average 10 MB
+6377:M 29 Oct 2026 14:58:18.224 * Background AOF rewrite terminated with success
+6377:M 29 Oct 2026 14:58:18.224 * Successfully renamed the temporary AOF base file temp-rewriteaof-bg-6457.aof into appendonly.aof.3.base.rdb
+6377:M 29 Oct 2026 14:58:18.226 * Removing the history file appendonly.aof.2.incr.aof in the background
+6377:M 29 Oct 2026 14:58:18.228 * Removing the history file appendonly.aof.2.base.rdb in the background
+6377:M 29 Oct 2026 14:58:18.241 * Background AOF rewrite finished successfully
+6377:M 29 Oct 2026 14:58:32.791 # Connection with replica 127.0.0.1:6391 lost.
+6377:signal-handler (1793246312) Received SIGTERM scheduling shutdown...
+6377:M 29 Oct 2026 14:58:32.924 # User requested shutdown...
+6377:M 29 Oct 2026 14:58:32.924 * Calling fsync() on the AOF file.
+6377:M 29 Oct 2026 14:58:32.925 # Redis is now ready to exit, bye bye...

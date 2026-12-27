@@ -22,7 +22,7 @@
     "Writers": 2,
     "Faults": "",
     "Out": "results/calib/skew-wallet-condupdate-2.0",
-    "Self": "/home/claude/projects/hotledger/bin/hotledger",
+    "Self": "bin/hotledger",
     "Mutant": "",
     "Brokers": "",
     "ReplicaLag": 0,

@@ -30,6 +30,9 @@ import (
 	"fmt"
 	"log"
 	"math/rand/v2"
+	"os"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -48,9 +51,57 @@ type Config struct {
 	MaxPoll int
 	Name    string
 	Verbose bool
-	Mutant  string // "nodedupe": seeded bug, dedupes the record via ON CONFLICT but applies every command
-	Auction bool   // apply bids (topic bids) instead of transfers, and reply to each one
-	Rules   model.AuctionRules
+	// Seeded bugs, comma separated. "nodedupe" dedupes the record via ON CONFLICT but applies every
+	// command. "nofence" skips the offset comparison. "offset-outside-txn" commits the offset on its own.
+	Mutant string
+	// CrashAt ends the process (exit code CrashExit, no cleanup) the first time a batch reaches this point.
+	CrashAt        string
+	SessionTimeout time.Duration // how long the group waits for a dead writer; 0 = 6 s
+	Auction        bool          // apply bids (topic bids) instead of transfers, and reply to each one
+	Rules          model.AuctionRules
+}
+
+// The points where a writer can be killed, in the order a batch passes them.
+const (
+	CrashAfterPoll    = "after-poll"      // records fetched, no transaction yet
+	CrashAfterFence   = "after-fence"     // offset row locked
+	CrashAfterBalance = "after-balance"   // accounts or auctions updated, nothing recorded
+	CrashAfterRecord  = "after-record"    // transfers or bids inserted, offset not moved
+	CrashAfterOffset  = "after-offset"    // everything written, not committed
+	CrashAfterCommit  = "after-commit"    // committed; the writer has not noted it and no reply is out
+	CrashBetween      = "between-commits" // only with the mutant offset-outside-txn
+
+	CrashExit = 86
+)
+
+var CrashPoints = []string{CrashAfterPoll, CrashAfterFence, CrashAfterBalance, CrashAfterRecord, CrashAfterOffset, CrashAfterCommit}
+
+func (w *Writer) reached(point string) {
+	if w.cfg.CrashAt == point {
+		os.Exit(CrashExit)
+	}
+}
+
+func (w *Writer) mutant(name string) bool {
+	return slices.Contains(strings.Split(w.cfg.Mutant, ","), name)
+}
+
+// moveOffset stores the next offset in the batch's transaction and commits it.
+func (w *Writer) moveOffset(ctx context.Context, tx *sql.Tx, p int32, next int64) error {
+	const q = `UPDATE partition_offsets SET next_offset = $2 WHERE part = $1`
+	if w.mutant("offset-outside-txn") {
+		if err := tx.Commit(); err != nil {
+			return err
+		}
+		w.reached(CrashBetween)
+		_, err := w.db.ExecContext(ctx, q, p, next)
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, q, p, next); err != nil {
+		return err
+	}
+	w.reached(CrashAfterOffset)
+	return tx.Commit()
 }
 
 type Writer struct {
@@ -66,6 +117,9 @@ type Writer struct {
 }
 
 func New(cfg Config, db *sql.DB) (*Writer, error) {
+	if cfg.SessionTimeout == 0 {
+		cfg.SessionTimeout = 6 * time.Second
+	}
 	w := &Writer{cfg: cfg, db: db, next: map[int32]int64{}}
 	cl, err := kgo.NewClient(
 		kgo.SeedBrokers(cfg.Brokers...),
@@ -74,8 +128,8 @@ func New(cfg Config, db *sql.DB) (*Writer, error) {
 		kgo.DisableAutoCommit(),
 		kgo.BlockRebalanceOnPoll(),
 		kgo.Balancers(kgo.CooperativeStickyBalancer()),
-		kgo.SessionTimeout(6*time.Second),
-		kgo.HeartbeatInterval(time.Second),
+		kgo.SessionTimeout(cfg.SessionTimeout),
+		kgo.HeartbeatInterval(cfg.SessionTimeout/6),
 		kgo.RebalanceTimeout(20*time.Second),
 		kgo.FetchMaxWait(20*time.Millisecond),
 		kgo.FetchIsolationLevel(kgo.ReadCommitted()),
@@ -177,6 +231,9 @@ func (w *Writer) Run(ctx context.Context) error {
 				w.logf("fetch error %s/%d: %v", t, p, err)
 			}
 		})
+		if fs.NumRecords() > 0 {
+			w.reached(CrashAfterPoll)
+		}
 		var wg sync.WaitGroup
 		fs.EachPartition(func(fp kgo.FetchTopicPartition) {
 			if len(fp.Records) == 0 {
@@ -241,6 +298,9 @@ func (w *Writer) applyBatch(ctx context.Context, p int32, recs []*kgo.Record) er
 	if err := tx.QueryRowContext(ctx, `SELECT next_offset FROM partition_offsets WHERE part = $1 FOR UPDATE`, p).Scan(&stored); err != nil {
 		return err
 	}
+	if w.mutant("nofence") {
+		stored = expect // trust the offset this writer remembers
+	}
 	if stored != expect {
 		tx.Rollback()
 		w.fenced.Add(1)
@@ -254,6 +314,8 @@ func (w *Writer) applyBatch(ctx context.Context, p int32, recs []*kgo.Record) er
 		return errFenced
 	}
 
+	w.reached(CrashAfterFence)
+
 	// Decode records we have not applied yet, dedupe ids inside the batch.
 	plan := getPlan()
 	defer putPlan(plan)
@@ -263,7 +325,7 @@ func (w *Writer) applyBatch(ctx context.Context, p int32, recs []*kgo.Record) er
 	}
 
 	// (3) skip ids already recorded by an earlier batch.
-	if len(plan.cmds) > 0 && w.cfg.Mutant != "nodedupe" {
+	if len(plan.cmds) > 0 && !w.mutant("nodedupe") {
 		rows, err := tx.QueryContext(ctx, `SELECT id FROM transfers WHERE id = ANY($1)`, pq.Array(plan.ids()))
 		if err != nil {
 			return err
@@ -313,9 +375,10 @@ func (w *Writer) applyBatch(ctx context.Context, p int32, recs []*kgo.Record) er
 				return err
 			}
 		}
+		w.reached(CrashAfterBalance)
 		ins := `INSERT INTO transfers (id, src, dst, amount, applied, enq_ns, done_ns)
 			SELECT * FROM unnest($1::bigint[], $2::bigint[], $3::bigint[], $4::bigint[], $5::boolean[], $6::bigint[], $7::bigint[])`
-		if w.cfg.Mutant == "nodedupe" {
+		if w.mutant("nodedupe") {
 			ins += ` ON CONFLICT (id) DO NOTHING`
 		}
 		if _, err := tx.ExecContext(ctx, ins,
@@ -326,12 +389,11 @@ func (w *Writer) applyBatch(ctx context.Context, p int32, recs []*kgo.Record) er
 	applied := int64(len(plan.cmds))
 
 	// (1) the offset moves in the same transaction as the data.
-	if _, err := tx.ExecContext(ctx, `UPDATE partition_offsets SET next_offset = $2 WHERE part = $1`, p, last+1); err != nil {
+	w.reached(CrashAfterRecord)
+	if err := w.moveOffset(ctx, tx, p, last+1); err != nil {
 		return err
 	}
-	if err := tx.Commit(); err != nil {
-		return err
-	}
+	w.reached(CrashAfterCommit)
 	w.mu.Lock()
 	if _, ok := w.next[p]; ok {
 		w.next[p] = last + 1

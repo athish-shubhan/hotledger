@@ -1,0 +1,137 @@
+{
+  "config": {
+    "Design": "mysql-rowlock",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.02,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "mysql-restart@6s,pg-partition@14s+4s,pg-reset@22s",
+    "Out": "results/runs/faults-wallet-mysql-rowlock-2",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 9759,
+    "dup_ops": 200,
+    "results": {
+      "applied": 9590,
+      "rejected": 369
+    },
+    "elapsed_sec": 30.087623996,
+    "throughput_ops_per_sec": 324.23333333333335,
+    "latency_ms": {
+      "max": 5452.307772,
+      "p50": 10.899974,
+      "p95": 212.976487,
+      "p99": 310.414917,
+      "p999": 5015.445562
+    },
+    "retries": 305
+  },
+  "check": {
+    "ops": 9959,
+    "results": {
+      "applied": 9590,
+      "rejected": 369
+    },
+    "dup_submissions": 200,
+    "applied_transfers": 9397,
+    "recorded_rejections": 362,
+    "violations": null,
+    "ok": true
+  },
+  "fault_log": [
+    "t=  6.1s kill -9 mysqld",
+    "t= 10.0s mysqld restarted (InnoDB crash recovery done)",
+    "t= 14.0s network partition clients\u003c-\u003emysql for 4s",
+    "t= 18.0s partition healed (held bytes delivered late)",
+    "t= 22.0s reset every client\u003c-\u003emysql connection"
+  ],
+  "fault_events": [
+    {
+      "kind": "crash",
+      "what": "mysqld kill -9",
+      "at_ns": 1793261605140327816
+    },
+    {
+      "kind": "restart",
+      "what": "mysqld",
+      "at_ns": 1793261608966528967
+    },
+    {
+      "kind": "partition",
+      "what": "partition clients\u003c-\u003edatabase",
+      "at_ns": 1793261612992150845
+    },
+    {
+      "kind": "heal",
+      "what": "partition",
+      "at_ns": 1793261616995386541
+    }
+  ],
+  "recovery": [
+    {
+      "fault": "mysqld kill -9",
+      "at_sec": 6.149598887,
+      "client_outage_ms": 4006.241313,
+      "resume_after_restart_ms": 46.049076,
+      "recover_to_90pct_ms": 3900
+    },
+    {
+      "fault": "partition clients\u003c-\u003edatabase",
+      "at_sec": 14.001421916,
+      "client_outage_ms": 4004.018108,
+      "resume_after_restart_ms": 8.329561,
+      "recover_to_90pct_ms": 3700
+    }
+  ],
+  "cpu": {
+    "server_cpu_sec": 12.92,
+    "client_cpu_sec": 4.575051,
+    "ops": 9959,
+    "server_cpu_sec_per_million_ops": 1297.3190079325232,
+    "client_cpu_sec_per_million_ops": 459.3885932322523
+  },
+  "ok": true
+}

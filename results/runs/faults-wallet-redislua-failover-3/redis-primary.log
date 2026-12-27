@@ -1,0 +1,22 @@
+31062:C 29 Oct 2026 19:23:21.842 # oO0OoO0OoO0Oo Redis is starting oO0OoO0OoO0Oo
+31062:C 29 Oct 2026 19:23:21.842 # Redis version=7.0.15, bits=64, commit=00000000, modified=0, pid=31062, just started
+31062:C 29 Oct 2026 19:23:21.842 # Configuration loaded
+31062:M 29 Oct 2026 19:23:21.844 * monotonic clock: POSIX clock_gettime
+31062:M 29 Oct 2026 19:23:21.844 # Warning: Could not create server TCP listening socket ::*:6390: unable to bind socket, errno: 97
+31062:M 29 Oct 2026 19:23:21.845 * Running mode=standalone, port=6390.
+31062:M 29 Oct 2026 19:23:21.845 # Server initialized
+31062:M 29 Oct 2026 19:23:21.845 # WARNING Memory overcommit must be enabled! Without it, a background save or replication may fail under low memory condition. Being disabled, it can can also cause failures without low memory condition, see https://github.com/jemalloc/jemalloc/issues/1328. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.
+31062:M 29 Oct 2026 19:23:21.848 * Creating AOF base file appendonly.aof.1.base.rdb on server start
+31062:M 29 Oct 2026 19:23:21.849 * Creating AOF incr file appendonly.aof.1.incr.aof on server start
+31062:M 29 Oct 2026 19:23:21.849 * Ready to accept connections
+31062:M 29 Oct 2026 19:23:21.850 * Replica 127.0.0.1:6391 asks for synchronization
+31062:M 29 Oct 2026 19:23:21.850 * Full resync requested by replica 127.0.0.1:6391
+31062:M 29 Oct 2026 19:23:21.850 * Replication backlog created, my new replication IDs are 'b9b1ba6a58820d1d7060984c1f0b3e81e6a9e00f' and '0000000000000000000000000000000000000000'
+31062:M 29 Oct 2026 19:23:21.850 * Delay next BGSAVE for diskless SYNC
+31062:M 29 Oct 2026 19:23:26.882 * Starting BGSAVE for SYNC with target: replicas sockets
+31062:M 29 Oct 2026 19:23:26.883 * Background RDB transfer started by pid 31131
+31131:C 29 Oct 2026 19:23:26.949 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB
+31062:M 29 Oct 2026 19:23:26.949 # Diskless rdb transfer, done reading from pipe, 1 replicas still up.
+31062:M 29 Oct 2026 19:23:26.984 * Background RDB transfer terminated with success
+31062:M 29 Oct 2026 19:23:26.984 * Streamed RDB transfer with replica 127.0.0.1:6391 succeeded (socket). Waiting for REPLCONF ACK from slave to enable streaming
+31062:M 29 Oct 2026 19:23:26.984 * Synchronization with replica 127.0.0.1:6391 succeeded

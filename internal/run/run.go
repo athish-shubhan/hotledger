@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -50,7 +51,7 @@ type Config struct {
 	Writers          int
 	Faults           string
 	Out              string
-	Self             string
+	Self             string `json:"-"` // path of this binary
 	Mutant           string
 	Brokers          string        // design 5: use these Kafka brokers instead of starting kfake
 	ReplicaLag       time.Duration // design 4: one-way latency on the primary -> replica link
@@ -94,6 +95,7 @@ type Result struct {
 	WriterFenced int                `json:"writer_fenced_batches,omitempty"` // stale batches rejected by the offset fence
 	FaultLog     []string           `json:"fault_log"`
 	FaultEvents  []FaultEvent       `json:"fault_events,omitempty"`
+	FaultErrors  []string           `json:"fault_errors,omitempty"` // scheduled faults that did not happen; any of these fails the run
 	Recovery     []RecoveryStat     `json:"recovery,omitempty"`
 	CPU          *CPUReport         `json:"cpu,omitempty"`
 
@@ -338,7 +340,7 @@ func Run(ctx context.Context, c Config) (Result, error) {
 	case "kafka":
 		if c.Brokers != "" {
 			// External Kafka (e.g. Apache Kafka from deploy/docker-compose.yml):
-			// recreate the topic so offsets start at 0 like the seeded state.
+			// recreate the topics.
 			brokerArg = c.Brokers
 			if err := recreateTopic(ctx, brokerArg, c.Partitions); err != nil {
 				return res, fmt.Errorf("recreate topic: %w", err)
@@ -496,11 +498,22 @@ func Run(ctx context.Context, c Config) (Result, error) {
 	cpu0 := cpuSnapshot(serverPids, map[int]bool{ld.pid(): true})
 
 	// Fault schedule.
+	var faultMu sync.Mutex
 	flog := func(f string, a ...any) {
-		s := fmt.Sprintf("t=%5.1fs ", time.Since(t0).Seconds()) + fmt.Sprintf(f, a...)
-		res.FaultLog = append(res.FaultLog, s)
+		faultMu.Lock()
+		defer faultMu.Unlock()
+		res.FaultLog = append(res.FaultLog, fmt.Sprintf("t=%5.1fs ", time.Since(t0).Seconds())+fmt.Sprintf(f, a...))
+	}
+	// ffail records a fault that did not take effect. Without it a run could pass because nothing was injected.
+	ffail := func(f string, a ...any) {
+		flog("FAILED "+f, a...)
+		faultMu.Lock()
+		defer faultMu.Unlock()
+		res.FaultErrors = append(res.FaultErrors, fmt.Sprintf(f, a...))
 	}
 	fev := func(kind, what string) {
+		faultMu.Lock()
+		defer faultMu.Unlock()
 		res.FaultEvents = append(res.FaultEvents, FaultEvent{Kind: kind, What: what, AtNs: time.Now().UnixNano()})
 	}
 	type step struct {
@@ -529,14 +542,14 @@ func Run(ctx context.Context, c Config) (Result, error) {
 		case "pg-restart":
 			steps = append(steps, step{at, func() {
 				if err := pgCtl("stop"); err != nil {
-					flog("pg-restart stop failed: %v", err)
+					ffail("pg-restart stop failed: %v", err)
 					return
 				}
 				fev("crash", "postgres crash")
 				flog("postgres crashed (stop -m immediate)")
 				time.Sleep(2 * time.Second)
 				if err := pgCtl("start"); err != nil {
-					flog("pg start failed: %v", err)
+					ffail("pg start failed: %v", err)
 					return
 				}
 				fev("restart", "postgres")
@@ -563,10 +576,10 @@ func Run(ctx context.Context, c Config) (Result, error) {
 				steps = append(steps, step{at, func() {
 					writers[0].kill9()
 					fev("crash", "writer kill -9")
-					flog("kill -9 writer0 (mid-batch)")
+					flog("kill -9 writer0")
 					time.Sleep(3 * time.Second)
 					if err := writers[0].start(); err != nil {
-						flog("restart writer0: %v", err)
+						ffail("restart writer0: %v", err)
 						return
 					}
 					fev("restart", "writer")
@@ -589,6 +602,11 @@ func Run(ctx context.Context, c Config) (Result, error) {
 					for i := 0; i < 100 && countIn(logPath, "fault: parked") == before; i++ {
 						time.Sleep(50 * time.Millisecond)
 					}
+					if countIn(logPath, "fault: parked") == before {
+						ffail("zombie-writer: writer0 fetched nothing for 5 s, so it was never parked")
+						writers[0].signal(syscall.SIGUSR2)
+						return
+					}
 					writers[0].signal(syscall.SIGSTOP)
 					flog("writer0 parked holding a fetched, unapplied batch, then SIGSTOP for %s (past its 6s session timeout)", dur)
 					time.Sleep(dur)
@@ -602,7 +620,7 @@ func Run(ctx context.Context, c Config) (Result, error) {
 					wargs := append([]string{"writer", "-dsn", clientDSN, "-brokers", brokerArg, "-name", "wx", "-v", "-auction=" + strconv.FormatBool(c.Auction)}, ruleArgs...)
 					w, err := start(c.Self, c.Out, "writer-extra", wargs...)
 					if err != nil {
-						flog("extra writer: %v", err)
+						ffail("extra writer: %v", err)
 						return
 					}
 					flog("added writer (rebalance)")
@@ -621,7 +639,7 @@ func Run(ctx context.Context, c Config) (Result, error) {
 				flog("kill -9 broker")
 				time.Sleep(2 * time.Second)
 				if err := broker.start(); err != nil {
-					flog("restart broker: %v", err)
+					ffail("restart broker: %v", err)
 					return
 				}
 				fev("restart", "broker")
@@ -640,7 +658,7 @@ func Run(ctx context.Context, c Config) (Result, error) {
 				_, err := rp.Do(ctx, "REPLICAOF", "NO", "ONE")
 				rp.Close()
 				if err != nil {
-					flog("promote replica: %v", err)
+					ffail("promote replica: %v", err)
 					return
 				}
 				rpx.Retarget(fmt.Sprintf("127.0.0.1:%d", redisPort+1))
@@ -658,7 +676,7 @@ func Run(ctx context.Context, c Config) (Result, error) {
 					flog("kill -9 redis primary (appendfsync everysec)")
 					time.Sleep(time.Second)
 					if err := redis.start(); err != nil {
-						flog("restart redis: %v", err)
+						ffail("restart redis: %v", err)
 						return
 					}
 					rpx.Reset()
@@ -674,7 +692,7 @@ func Run(ctx context.Context, c Config) (Result, error) {
 					_, err := rp.Do(ctx, "REPLICAOF", "NO", "ONE")
 					rp.Close()
 					if err != nil {
-						flog("promote replica: %v", err)
+						ffail("promote replica: %v", err)
 						return
 					}
 					rpx.Retarget(fmt.Sprintf("127.0.0.1:%d", redisPort+1))
@@ -694,7 +712,7 @@ func Run(ctx context.Context, c Config) (Result, error) {
 				time.Sleep(2 * time.Second)
 				p, err := startTigerBeetle(c, false)
 				if err != nil {
-					flog("restart tigerbeetle: %v", err)
+					ffail("restart tigerbeetle: %v", err)
 					return
 				}
 				*tbProc = *p
@@ -712,7 +730,7 @@ func Run(ctx context.Context, c Config) (Result, error) {
 				time.Sleep(2 * time.Second)
 				p, err := startMySQL(c)
 				if err != nil {
-					flog("restart mysqld: %v", err)
+					ffail("restart mysqld: %v", err)
 					return
 				}
 				*mysqld = *p
@@ -723,14 +741,21 @@ func Run(ctx context.Context, c Config) (Result, error) {
 			return res, fmt.Errorf("unknown fault %q", name)
 		}
 	}
+	var faultsDone sync.WaitGroup
 	for _, s := range steps {
+		if s.at >= c.Duration {
+			return res, fmt.Errorf("a fault at %s would fire after the load ends at %s", s.at, c.Duration)
+		}
+		faultsDone.Add(1)
 		go func(s step) {
+			defer faultsDone.Done()
 			time.Sleep(s.at)
 			s.run()
 		}(s)
 	}
 
 	<-ld.done
+	faultsDone.Wait()
 	if code := ld.cmd.ProcessState.ExitCode(); code != 0 {
 		return res, fmt.Errorf("load process exited with %d (see %s/load.log)", code, c.Out)
 	}
@@ -758,7 +783,7 @@ func Run(ctx context.Context, c Config) (Result, error) {
 			return res, err
 		}
 		res.DrainSec = time.Since(drainStart).Seconds()
-		// reconciliation lag: Redis XADD time -> Postgres commit
+		// reconciliation lag: Redis XADD time -> just before the apply transaction writes and commits
 		res.E2ELatency, _ = e2e(ctx, db, table)
 	}
 	cpu1 := cpuSnapshot(serverPids, map[int]bool{ld.pid(): true})
@@ -777,6 +802,14 @@ func Run(ctx context.Context, c Config) (Result, error) {
 		res.CPU.ClientSecPerMops = res.CPU.ClientSec / float64(known) * 1e6
 	}
 
+	for _, pattern := range []string{"writer*.log", "reconciler*.log"} {
+		logs, _ := filepath.Glob(filepath.Join(c.Out, pattern))
+		for _, l := range logs {
+			if n := countIn(l, "skipped malformed"); n > 0 {
+				res.FaultErrors = append(res.FaultErrors, fmt.Sprintf("%s: %d malformed log entries skipped", filepath.Base(l), n))
+			}
+		}
+	}
 	if c.Design == "kafka" {
 		logs, _ := filepath.Glob(filepath.Join(c.Out, "writer*.log"))
 		for _, l := range logs {
@@ -793,7 +826,7 @@ func Run(ctx context.Context, c Config) (Result, error) {
 		if c.Design == "kafka" {
 			applied = appliedTimes(ctx, db, table)
 		}
-		res.Recovery = recovery(ops, applied, res.FaultEvents, t0.UnixNano())
+		res.Recovery = recovery(ops, applied, res.FaultEvents, t0.UnixNano(), t0.Add(c.Duration).UnixNano())
 	}
 	if c.Auction {
 		snap, err := readAuctionState(ctx, c, db, mydb, brokerArg)
@@ -832,8 +865,14 @@ func Run(ctx context.Context, c Config) (Result, error) {
 			res.OK = res.OK && r.OK && res.Agreement == "identical"
 		}
 	}
-	out, _ := json.MarshalIndent(res, "", "  ")
-	os.WriteFile(filepath.Join(c.Out, "result.json"), out, 0o644)
+	res.OK = res.OK && len(res.FaultErrors) == 0
+	out, err := json.MarshalIndent(res, "", "  ")
+	if err != nil {
+		return res, err
+	}
+	if err := os.WriteFile(filepath.Join(c.Out, "result.json"), out, 0o644); err != nil {
+		return res, err
+	}
 	return res, nil
 }
 
@@ -848,7 +887,7 @@ func dbName(design string) string {
 }
 
 // startMySQL runs mysqld on its own data directory (created once by
-// bench/setup_mysql.sh) with InnoDB's durable defaults: redo log flushed at
+// bench/setup.sh) with InnoDB's durable defaults: redo log flushed at
 // every commit (innodb_flush_log_at_trx_commit=1) and the binlog synced at
 // every commit (sync_binlog=1).
 func startMySQL(c Config) (*proc, error) {
@@ -909,6 +948,8 @@ func countIn(path, needle string) int {
 	return strings.Count(string(b), needle)
 }
 
+// recreateTopic empties the three topics of an external broker, so offsets start at 0 like the seeded state.
+// Bids are stamped by the broker (see designs.AuctionKafka).
 func recreateTopic(ctx context.Context, brokers string, parts int) error {
 	cl, err := kgo.NewClient(kgo.SeedBrokers(strings.Split(brokers, ",")...))
 	if err != nil {
@@ -916,15 +957,25 @@ func recreateTopic(ctx context.Context, brokers string, parts int) error {
 	}
 	defer cl.Close()
 	adm := kadm.NewClient(cl)
-	adm.DeleteTopics(ctx, "transfers")
-	for i := 0; i < 50; i++ { // topic deletion is asynchronous in Kafka
-		r, err := adm.CreateTopics(ctx, int32(parts), -1, nil, "transfers")
-		if err == nil && r["transfers"].Err == nil {
-			return nil
+	appendTime := "LogAppendTime"
+	for _, topic := range []string{"transfers", designs.BidTopic, designs.ReplyTopic} {
+		var configs map[string]*string
+		if topic == designs.BidTopic {
+			configs = map[string]*string{"message.timestamp.type": &appendTime}
 		}
-		time.Sleep(200 * time.Millisecond)
+		adm.DeleteTopics(ctx, topic)
+		created := false
+		for i := 0; i < 50 && !created; i++ { // topic deletion is asynchronous in Kafka
+			r, err := adm.CreateTopics(ctx, int32(parts), -1, configs, topic)
+			if created = err == nil && r[topic].Err == nil; !created {
+				time.Sleep(200 * time.Millisecond)
+			}
+		}
+		if !created {
+			return fmt.Errorf("could not create topic %s", topic)
+		}
 	}
-	return fmt.Errorf("could not create topic transfers")
+	return nil
 }
 
 func drainKafka(ctx context.Context, db *sql.DB, broker, topic string) error {
@@ -1040,7 +1091,7 @@ func ReadState(ctx context.Context, design, dsn, redisAddr string) (model.State,
 	}
 	p := resp.NewPool(redisAddr, 1)
 	defer p.Close()
-	st := model.State{Balances: map[int64]int64{}, Extra: map[string]string{}}
+	st := model.State{Balances: map[int64]int64{}, Negative: map[int64]string{}}
 	v, err := p.Do(ctx, "HGETALL", "bal")
 	if err != nil {
 		return st, err
@@ -1051,7 +1102,7 @@ func ReadState(ctx context.Context, design, dsn, redisAddr string) (model.State,
 		b, _ := strconv.ParseInt(kv[i+1].(string), 10, 64)
 		st.Balances[id] = b
 		if b < 0 {
-			st.Negative = append(st.Negative, fmt.Sprintf("account %d balance %d", id, b))
+			st.Negative[id] = fmt.Sprintf("account %d balance %d", id, b)
 		}
 	}
 	cursor := "-"

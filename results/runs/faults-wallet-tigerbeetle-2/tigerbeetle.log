@@ -1,0 +1,141 @@
+2026-10-29 08:14:27.316Z info(io): opening "0_0.tigerbeetle"...
+2026-10-29 08:14:27.393Z warning(main): Grid cache size of 512MiB is small. See --cache-grid
+2026-10-29 08:14:27.423Z info(multiversioning): releases_bundled old: {  }
+2026-10-29 08:14:27.433Z info(multiversioning): releases_bundled new: { 0.17.5, 0.17.6, 0.17.7, 0.17.8, 0.17.9 }
+2026-10-29 08:14:27.433Z info(main): release=0.17.9
+2026-10-29 08:14:27.433Z info(main): release_client_min=0.16.4
+2026-10-29 08:14:27.433Z info(main): releases_bundled={ 0.17.5, 0.17.6, 0.17.7, 0.17.8, 0.17.9 }
+2026-10-29 08:14:27.433Z info(main): git_commit=cc1c06a924e49b11089c521b2209d34c92caaf18
+2026-10-29 08:14:27.434Z info(journal): 0: slot_count=1024 size=1.000244140625GiB headers_size=256KiB prepares_size=1GiB
+2026-10-29 08:14:28.456Z info(replica): 0R: init: replica_count=1 quorum_view_change=1 quorum_replication=1 release=0.17.9
+2026-10-29 08:14:28.456Z info(replica): superblock release=0.17.9
+2026-10-29 08:14:28.724Z info(replica): 0N: transition_to_normal_from_recovering_status: view=1 primary
+2026-10-29 08:14:28.724Z info(main): 0: Allocated 2574MiB during replica init
+2026-10-29 08:14:28.724Z info(main): 0: Grid cache: 512MiB, LSM-tree manifests: 128MiB
+2026-10-29 08:14:28.724Z info(main): 0: cluster=0: listening on net.SocketAddress{ .ip = 127.0.0.1, .port = 3033 }
+2026-10-29 08:14:28.744Z warning(main): A cluster id of 0 is reserved for testing and benchmarking, do not use in production.
+2026-10-29 08:14:28.752Z info(message_bus): 0: on_recv: from=vsr.Peer{ .unknown = void } orderly shutdown
+2026-10-29 08:14:28.852Z info(replica): 0N: state_machine_open_callback: sync_ops=0..0
+2026-10-29 08:14:28.852Z warning(trace): 0: timing: loop_run_for_ns too slow (107.576ms > 50ms)
+2026-10-29 08:14:29.225Z info(message_bus): 0: recv_update_peer: connection from client_likely=303566023670943633830612433422572271757
+2026-10-29 08:14:29.658Z info(message_bus): 0: on_recv: from=vsr.Peer{ .client_likely = 303566023670943633830612433422572271757 } orderly shutdown
+2026-10-29 08:14:30.300Z info(message_bus): 0: recv_update_peer: connection from client_likely=306594311741984570879937623734116878689
+2026-10-29 08:14:31.430Z warning(trace): 0: timing: loop_run_for_ns too slow (57.313ms > 50ms)
+2026-10-29 08:14:31.671Z warning(trace): 0: timing: loop_run_for_ns too slow (158.9ms > 50ms)
+2026-10-29 08:14:31.831Z warning(trace): 0: timing: loop_run_for_ns too slow (119.134ms > 50ms)
+2026-10-29 08:14:31.998Z warning(trace): 0: timing: loop_run_for_ns too slow (136.091ms > 50ms)
+2026-10-29 08:14:32.153Z warning(trace): 0: timing: loop_run_for_ns too slow (114.678ms > 50ms)
+2026-10-29 08:14:32.363Z warning(trace): 0: timing: loop_run_for_ns too slow (160.025ms > 50ms)
+2026-10-29 08:14:32.515Z warning(trace): 0: timing: loop_run_for_ns too slow (110.884ms > 50ms)
+2026-10-29 08:14:32.655Z warning(trace): 0: timing: loop_run_for_ns too slow (119.191ms > 50ms)
+2026-10-29 08:14:32.803Z warning(trace): 0: timing: loop_run_for_ns too slow (108.264ms > 50ms)
+2026-10-29 08:14:33.098Z warning(trace): 0: timing: loop_run_for_ns too slow (163.362ms > 50ms)
+2026-10-29 08:14:33.345Z warning(trace): 0: timing: loop_run_for_ns too slow (151.998ms > 50ms)
+2026-10-29 08:14:33.508Z warning(trace): 0: timing: loop_run_for_ns too slow (132.276ms > 50ms)
+2026-10-29 08:14:33.670Z warning(trace): 0: timing: loop_run_for_ns too slow (130.935ms > 50ms)
+2026-10-29 08:14:33.859Z warning(trace): 0: timing: loop_run_for_ns too slow (158.841ms > 50ms)
+2026-10-29 08:14:34.049Z warning(trace): 0: timing: loop_run_for_ns too slow (149.305ms > 50ms)
+2026-10-29 08:14:34.196Z warning(trace): 0: timing: loop_run_for_ns too slow (106.177ms > 50ms)
+2026-10-29 08:14:34.425Z warning(trace): 0: timing: loop_run_for_ns too slow (127.876ms > 50ms)
+2026-10-29 08:14:34.583Z warning(trace): 0: timing: loop_run_for_ns too slow (125.952ms > 50ms)
+2026-10-29 08:14:34.729Z warning(trace): 0: timing: loop_run_for_ns too slow (105.148ms > 50ms)
+2026-10-29 08:14:34.862Z warning(trace): 0: timing: loop_run_for_ns too slow (102.923ms > 50ms)
+2026-10-29 08:14:35.027Z warning(trace): 0: timing: loop_run_for_ns too slow (120.126ms > 50ms)
+2026-10-29 08:14:35.294Z warning(trace): 0: timing: loop_run_for_ns too slow (132.504ms > 50ms)
+2026-10-29 08:14:35.523Z warning(trace): 0: timing: loop_run_for_ns too slow (198.186ms > 50ms)
+2026-10-29 08:14:35.697Z warning(trace): 0: timing: loop_run_for_ns too slow (113.464ms > 50ms)
+2026-10-29 08:14:35.890Z warning(trace): 0: timing: loop_run_for_ns too slow (137.467ms > 50ms)
+2026-10-29 08:14:36.052Z warning(trace): 0: timing: loop_run_for_ns too slow (108.781ms > 50ms)
+2026-10-29 08:14:36.198Z warning(trace): 0: timing: loop_run_for_ns too slow (115.01ms > 50ms)
+2026-10-29 08:14:36.356Z warning(trace): 0: timing: loop_run_for_ns too slow (117.363ms > 50ms)
+2026-10-29 08:14:36.598Z warning(trace): 0: timing: loop_run_for_ns too slow (198.609ms > 50ms)
+2026-10-29 08:14:36.902Z info(replica): 0N: commit_checkpoint_data: checkpoint_data start (checkpoint=0..959 commit_min=991 op=992 commit_max=991 op_prepare_max=1007 free_set.acquired=195 free_set.released=0)
+2026-10-29 08:14:36.911Z info(state_machine): create_accounts: p0=3159us mean=4997us p100=9142us sum=69968us count=14 count_batch=110002
+2026-10-29 08:14:36.911Z info(state_machine): create_transfers: p0=13us mean=232us p100=17381us sum=226617us count=974 count_batch=125444
+2026-10-29 08:14:36.911Z info(state_machine): compact: p0=37us mean=4081us p100=198319us sum=4044760us count=991 count_batch=991
+2026-10-29 08:14:36.911Z info(state_machine): checkpoint: p0=8997us mean=8997us p100=8997us sum=8997us count=1 count_batch=1
+2026-10-29 08:14:36.911Z info(replica): 0N: commit_checkpoint_data_callback_join: checkpoint_data done (op=992 current_checkpoint=0 next_checkpoint=959)
+2026-10-29 08:14:36.912Z info(replica): 0N: commit_checkpoint_superblock: checkpoint_superblock start (op=992 checkpoint=0..959 view_durable=1..1 log_view_durable=1..1)
+2026-10-29 08:14:36.913Z info(replica): 0N: commit_checkpoint_superblock_callback: checkpoint_superblock done (op=992 new_checkpoint=959)
+2026-10-29 08:14:39.237Z info(io): opening "0_0.tigerbeetle"...
+2026-10-29 08:14:39.340Z warning(main): Grid cache size of 512MiB is small. See --cache-grid
+2026-10-29 08:14:39.369Z info(multiversioning): releases_bundled old: {  }
+2026-10-29 08:14:39.377Z info(multiversioning): releases_bundled new: { 0.17.5, 0.17.6, 0.17.7, 0.17.8, 0.17.9 }
+2026-10-29 08:14:39.377Z info(main): release=0.17.9
+2026-10-29 08:14:39.377Z info(main): release_client_min=0.16.4
+2026-10-29 08:14:39.377Z info(main): releases_bundled={ 0.17.5, 0.17.6, 0.17.7, 0.17.8, 0.17.9 }
+2026-10-29 08:14:39.377Z info(main): git_commit=cc1c06a924e49b11089c521b2209d34c92caaf18
+2026-10-29 08:14:39.378Z info(journal): 0: slot_count=1024 size=1.000244140625GiB headers_size=256KiB prepares_size=1GiB
+2026-10-29 08:14:40.031Z info(replica): 0R: init: replica_count=1 quorum_view_change=1 quorum_replication=1 release=0.17.9
+2026-10-29 08:14:40.031Z info(replica): superblock release=0.17.9
+2026-10-29 08:14:40.237Z info(main): 0: Allocated 2574MiB during replica init
+2026-10-29 08:14:40.237Z info(main): 0: Grid cache: 512MiB, LSM-tree manifests: 128MiB
+2026-10-29 08:14:40.237Z info(main): 0: cluster=0: listening on net.SocketAddress{ .ip = 127.0.0.1, .port = 3033 }
+2026-10-29 08:14:40.249Z warning(main): A cluster id of 0 is reserved for testing and benchmarking, do not use in production.
+2026-10-29 08:14:40.250Z info(message_bus): 0: on_recv: from=vsr.Peer{ .unknown = void } orderly shutdown
+2026-10-29 08:14:40.278Z info(replica): 0R: state_machine_open_callback: sync_ops=0..0
+2026-10-29 08:14:40.365Z info(message_bus): 0: recv_update_peer: connection from client_likely=306594311741984570879937623734116878689
+2026-10-29 08:14:40.402Z info(replica): 0N: transition_to_normal_from_recovering_status: view=2 primary
+2026-10-29 08:14:42.264Z info(replica): 0N: commit_checkpoint_data: checkpoint_data start (checkpoint=959..1919 commit_min=1951 op=1952 commit_max=1951 op_prepare_max=1967 free_set.acquired=392 free_set.released=179)
+2026-10-29 08:14:42.270Z info(state_machine): create_transfers: p0=12us mean=202us p100=5564us sum=200868us count=991 count_batch=15864
+2026-10-29 08:14:42.271Z info(state_machine): compact: p0=8us mean=524us p100=27110us sum=520282us count=992 count_batch=992
+2026-10-29 08:14:42.271Z info(state_machine): checkpoint: p0=6279us mean=6279us p100=6279us sum=6279us count=1 count_batch=1
+2026-10-29 08:14:42.271Z info(replica): 0N: commit_checkpoint_data_callback_join: checkpoint_data done (op=1952 current_checkpoint=959 next_checkpoint=1919)
+2026-10-29 08:14:42.271Z info(replica): 0N: commit_checkpoint_superblock: checkpoint_superblock start (op=1952 checkpoint=959..1919 view_durable=2..2 log_view_durable=2..2)
+2026-10-29 08:14:42.272Z info(replica): 0N: commit_checkpoint_superblock_callback: checkpoint_superblock done (op=1952 new_checkpoint=1919)
+2026-10-29 08:14:44.535Z info(replica): 0N: commit_checkpoint_data: checkpoint_data start (checkpoint=1919..2879 commit_min=2911 op=2912 commit_max=2911 op_prepare_max=2927 free_set.acquired=426 free_set.released=198)
+2026-10-29 08:14:44.548Z info(state_machine): create_transfers: p0=15us mean=200us p100=4488us sum=192245us count=960 count_batch=15401
+2026-10-29 08:14:44.548Z info(state_machine): compact: p0=23us mean=534us p100=15863us sum=513053us count=960 count_batch=960
+2026-10-29 08:14:44.548Z info(state_machine): checkpoint: p0=12156us mean=12156us p100=12156us sum=12156us count=1 count_batch=1
+2026-10-29 08:14:44.548Z info(replica): 0N: commit_checkpoint_data_callback_join: checkpoint_data done (op=2912 current_checkpoint=1919 next_checkpoint=2879)
+2026-10-29 08:14:44.549Z info(replica): 0N: commit_checkpoint_superblock: checkpoint_superblock start (op=2912 checkpoint=1919..2879 view_durable=2..2 log_view_durable=2..2)
+2026-10-29 08:14:44.550Z info(replica): 0N: commit_checkpoint_superblock_callback: checkpoint_superblock done (op=2912 new_checkpoint=2879)
+2026-10-29 08:14:50.793Z info(replica): 0N: commit_checkpoint_data: checkpoint_data start (checkpoint=2879..3839 commit_min=3871 op=3872 commit_max=3871 op_prepare_max=3887 free_set.acquired=458 free_set.released=213)
+2026-10-29 08:14:50.804Z info(state_machine): create_transfers: p0=13us mean=164us p100=1302us sum=158259us count=960 count_batch=15410
+2026-10-29 08:14:50.804Z info(state_machine): compact: p0=49us mean=493us p100=11893us sum=474054us count=960 count_batch=960
+2026-10-29 08:14:50.804Z info(state_machine): checkpoint: p0=10911us mean=10911us p100=10911us sum=10911us count=1 count_batch=1
+2026-10-29 08:14:50.804Z info(replica): 0N: commit_checkpoint_data_callback_join: checkpoint_data done (op=3872 current_checkpoint=2879 next_checkpoint=3839)
+2026-10-29 08:14:50.806Z info(replica): 0N: commit_checkpoint_superblock: checkpoint_superblock start (op=3872 checkpoint=2879..3839 view_durable=2..2 log_view_durable=2..2)
+2026-10-29 08:14:50.807Z info(replica): 0N: commit_checkpoint_superblock_callback: checkpoint_superblock done (op=3872 new_checkpoint=3839)
+2026-10-29 08:14:52.676Z info(replica): 0N: commit_checkpoint_data: checkpoint_data start (checkpoint=3839..4799 commit_min=4831 op=4832 commit_max=4831 op_prepare_max=4847 free_set.acquired=491 free_set.released=230)
+2026-10-29 08:14:52.691Z info(state_machine): create_transfers: p0=16us mean=144us p100=2118us sum=138508us count=960 count_batch=15362
+2026-10-29 08:14:52.691Z info(state_machine): compact: p0=20us mean=431us p100=10439us sum=414578us count=960 count_batch=960
+2026-10-29 08:14:52.691Z info(state_machine): checkpoint: p0=14813us mean=14813us p100=14813us sum=14813us count=1 count_batch=1
+2026-10-29 08:14:52.691Z info(replica): 0N: commit_checkpoint_data_callback_join: checkpoint_data done (op=4832 current_checkpoint=3839 next_checkpoint=4799)
+2026-10-29 08:14:52.692Z info(replica): 0N: commit_checkpoint_superblock: checkpoint_superblock start (op=4832 checkpoint=3839..4799 view_durable=2..2 log_view_durable=2..2)
+2026-10-29 08:14:52.693Z info(replica): 0N: commit_checkpoint_superblock_callback: checkpoint_superblock done (op=4832 new_checkpoint=4799)
+2026-10-29 08:14:53.192Z info(message_bus): 0: on_recv: from=vsr.Peer{ .client_likely = 306594311741984570879937623734116878689 } orderly shutdown
+2026-10-29 08:14:53.790Z info(message_bus): 0: recv_update_peer: connection from client_likely=306594311741984570879937623734116878689
+2026-10-29 08:14:54.894Z info(replica): 0N: commit_checkpoint_data: checkpoint_data start (checkpoint=4799..5759 commit_min=5791 op=5792 commit_max=5791 op_prepare_max=5807 free_set.acquired=526 free_set.released=246)
+2026-10-29 08:14:54.902Z info(state_machine): create_transfers: p0=16us mean=130us p100=1012us sum=125162us count=960 count_batch=15333
+2026-10-29 08:14:54.902Z info(state_machine): compact: p0=27us mean=484us p100=12910us sum=464714us count=960 count_batch=960
+2026-10-29 08:14:54.902Z info(state_machine): checkpoint: p0=8064us mean=8064us p100=8064us sum=8064us count=1 count_batch=1
+2026-10-29 08:14:54.903Z info(replica): 0N: commit_checkpoint_data_callback_join: checkpoint_data done (op=5792 current_checkpoint=4799 next_checkpoint=5759)
+2026-10-29 08:14:54.904Z info(replica): 0N: commit_checkpoint_superblock: checkpoint_superblock start (op=5792 checkpoint=4799..5759 view_durable=2..2 log_view_durable=2..2)
+2026-10-29 08:14:54.905Z info(replica): 0N: commit_checkpoint_superblock_callback: checkpoint_superblock done (op=5792 new_checkpoint=5759)
+2026-10-29 08:14:56.645Z info(replica): 0N: commit_checkpoint_data: checkpoint_data start (checkpoint=5759..6719 commit_min=6751 op=6752 commit_max=6751 op_prepare_max=6767 free_set.acquired=556 free_set.released=265)
+2026-10-29 08:14:56.656Z info(state_machine): create_transfers: p0=16us mean=120us p100=885us sum=115524us count=960 count_batch=15363
+2026-10-29 08:14:56.656Z info(state_machine): compact: p0=21us mean=451us p100=10559us sum=433209us count=960 count_batch=960
+2026-10-29 08:14:56.656Z info(state_machine): checkpoint: p0=10570us mean=10570us p100=10570us sum=10570us count=1 count_batch=1
+2026-10-29 08:14:56.656Z info(replica): 0N: commit_checkpoint_data_callback_join: checkpoint_data done (op=6752 current_checkpoint=5759 next_checkpoint=6719)
+2026-10-29 08:14:56.656Z info(replica): 0N: commit_checkpoint_superblock: checkpoint_superblock start (op=6752 checkpoint=5759..6719 view_durable=2..2 log_view_durable=2..2)
+2026-10-29 08:14:56.663Z info(replica): 0N: commit_checkpoint_superblock_callback: checkpoint_superblock done (op=6752 new_checkpoint=6719)
+2026-10-29 08:14:57.528Z warning(trace): 0: timing: loop_run_for_ns too slow (57.32ms > 50ms)
+2026-10-29 08:14:58.318Z info(replica): 0N: commit_checkpoint_data: checkpoint_data start (checkpoint=6719..7679 commit_min=7711 op=7712 commit_max=7711 op_prepare_max=7727 free_set.acquired=582 free_set.released=276)
+2026-10-29 08:14:58.328Z info(state_machine): create_transfers: p0=15us mean=126us p100=8833us sum=121693us count=960 count_batch=15311
+2026-10-29 08:14:58.328Z info(state_machine): compact: p0=23us mean=551us p100=53305us sum=529159us count=960 count_batch=960
+2026-10-29 08:14:58.328Z info(state_machine): checkpoint: p0=10365us mean=10365us p100=10365us sum=10365us count=1 count_batch=1
+2026-10-29 08:14:58.328Z info(replica): 0N: commit_checkpoint_data_callback_join: checkpoint_data done (op=7712 current_checkpoint=6719 next_checkpoint=7679)
+2026-10-29 08:14:58.329Z info(replica): 0N: commit_checkpoint_superblock: checkpoint_superblock start (op=7712 checkpoint=6719..7679 view_durable=2..2 log_view_durable=2..2)
+2026-10-29 08:14:58.331Z info(replica): 0N: commit_checkpoint_superblock_callback: checkpoint_superblock done (op=7712 new_checkpoint=7679)
+2026-10-29 08:15:00.245Z info(message_bus): 0: recv_update_peer: connection from client=306594311741984570879937623734116878689
+2026-10-29 08:15:00.832Z info(replica): 0N: commit_checkpoint_data: checkpoint_data start (checkpoint=7679..8639 commit_min=8671 op=8672 commit_max=8671 op_prepare_max=8687 free_set.acquired=613 free_set.released=291)
+2026-10-29 08:15:00.846Z info(state_machine): create_transfers: p0=17us mean=114us p100=1327us sum=109471us count=960 count_batch=15480
+2026-10-29 08:15:00.846Z info(state_machine): compact: p0=22us mean=462us p100=13256us sum=444144us count=960 count_batch=960
+2026-10-29 08:15:00.846Z info(state_machine): checkpoint: p0=13687us mean=13687us p100=13687us sum=13687us count=1 count_batch=1
+2026-10-29 08:15:00.846Z info(replica): 0N: commit_checkpoint_data_callback_join: checkpoint_data done (op=8672 current_checkpoint=7679 next_checkpoint=8639)
+2026-10-29 08:15:00.847Z info(replica): 0N: commit_checkpoint_superblock: checkpoint_superblock start (op=8672 checkpoint=7679..8639 view_durable=2..2 log_view_durable=2..2)
+2026-10-29 08:15:00.863Z info(replica): 0N: commit_checkpoint_superblock_callback: checkpoint_superblock done (op=8672 new_checkpoint=8639)
+2026-10-29 08:15:01.243Z info(message_bus): 0: on_recv: from=vsr.Peer{ .client = 306594311741984570879937623734116878689 } orderly shutdown
+2026-10-29 08:15:02.498Z info(message_bus): 0: recv_update_peer: connection from client_likely=284219212962145645101748357813924801714
+2026-10-29 08:15:03.333Z info(message_bus): 0: on_recv: from=vsr.Peer{ .client_likely = 284219212962145645101748357813924801714 } orderly shutdown

@@ -1,0 +1,43 @@
+19:50:06.168803 [w0] assigned p5 from offset 0
+19:50:06.169281 [w0] assigned p6 from offset 0
+19:50:06.169673 [w0] assigned p7 from offset 0
+19:50:06.170139 [w0] assigned p0 from offset 0
+19:50:06.170448 [w0] assigned p1 from offset 0
+19:50:06.170872 [w0] assigned p2 from offset 0
+19:50:06.171280 [w0] assigned p3 from offset 0
+19:50:06.171638 [w0] assigned p4 from offset 0
+19:50:06.665551 [w0] revoked p4
+19:50:06.665568 [w0] revoked p6
+19:50:06.665569 [w0] revoked p7
+19:50:06.665571 [w0] revoked p5
+19:50:20.734525 [w0] assigned p0 from offset 1713
+19:50:20.736486 [w0] assigned p1 from offset 1624
+19:50:20.737450 [w0] assigned p2 from offset 1741
+19:50:20.738108 [w0] assigned p3 from offset 1630
+19:50:20.762331 [w0] fault: parked with 4000 fetched records not yet applied
+19:50:30.910644 [w0] fault: released; applying the stale batch
+19:50:30.924367 [w0] p2 fenced: expected offset 1741, stored 8163; re-seeking
+19:50:30.926159 [w0] p1 fenced: expected offset 1624, stored 7597; re-seeking
+19:50:30.933023 [w0] p0 fenced: expected offset 1713, stored 7869; re-seeking
+19:50:30.933070 [w0] lost p0
+19:50:30.933073 [w0] lost p1
+19:50:30.933074 [w0] lost p2
+19:50:30.933075 [w0] lost p3
+19:50:30.933099 [w0] fetch error /0: unable to join group session: UNKNOWN_MEMBER_ID: The coordinator is not aware of this member.
+19:50:32.402197 [w0] assigned p4 from offset 8015
+19:50:32.402780 [w0] assigned p5 from offset 7917
+19:50:32.403443 [w0] assigned p6 from offset 7885
+19:50:32.404274 [w0] assigned p7 from offset 8293
+19:50:33.861226 [w0] p5 batch failed, retrying: driver: bad connection
+19:50:33.957220 [w0] p5 batch failed, retrying: read tcp 127.0.0.1:46708->127.0.0.1:15432: read: connection reset by peer
+19:50:34.133395 [w0] p5 batch failed, retrying: read tcp 127.0.0.1:46754->127.0.0.1:15432: read: connection reset by peer
+19:50:34.423503 [w0] p5 batch failed, retrying: read tcp 127.0.0.1:46796->127.0.0.1:15432: read: connection reset by peer
+19:50:34.899111 [w0] p5 batch failed, retrying: read tcp 127.0.0.1:46820->127.0.0.1:15432: read: connection reset by peer
+19:50:35.830563 [w0] p5 batch failed, retrying: EOF
+19:50:45.103020 [w0] revoked p7
+19:50:49.207356 [w0] assigned p3 from offset 14412
+19:50:52.152816 [w0] stopped: applied=26081 batches=1030 fenced=3
+19:50:52.152978 [w0] revoked p3
+19:50:52.152988 [w0] revoked p4
+19:50:52.152990 [w0] revoked p5
+19:50:52.152992 [w0] revoked p6

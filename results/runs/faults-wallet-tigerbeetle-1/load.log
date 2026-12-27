@@ -1,0 +1,2 @@
+warning(message_bus): 329812076788421571013572266767601569202: on_recv: from=vsr.Peer{ .replica = 0 } error.ConnectionResetByPeer
+warning(message_bus): 329812076788421571013572266767601569202: on_recv: from=vsr.Peer{ .replica = 0 } error.ConnectionResetByPeer

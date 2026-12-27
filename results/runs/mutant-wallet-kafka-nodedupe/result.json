@@ -1,0 +1,110 @@
+{
+  "config": {
+    "Design": "kafka",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 15000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.05,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "",
+    "Out": "results/runs/mutant-wallet-kafka-nodedupe",
+    "Self": "bin/hotledger",
+    "Mutant": "nodedupe",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 75000000000,
+      "OtherMin": 75000000000,
+      "OtherMax": 135000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 46140,
+    "dup_ops": 2333,
+    "results": {
+      "enqueued": 48473
+    },
+    "elapsed_sec": 15.002555765,
+    "throughput_ops_per_sec": 3073.866666666667,
+    "latency_ms": {
+      "max": 106.486845,
+      "p50": 8.800243,
+      "p95": 19.004937,
+      "p99": 27.692084,
+      "p999": 85.161053
+    },
+    "retries": 0
+  },
+  "check": {
+    "ops": 48473,
+    "results": {
+      "enqueued": 48473
+    },
+    "dup_submissions": 2333,
+    "applied_transfers": 44553,
+    "recorded_rejections": 1587,
+    "violations": [
+      {
+        "invariant": "I4 reconciliation",
+        "count": 526,
+        "examples": [
+          "account 790 balance 998, applied transfers imply 999 (diff -1)",
+          "account 984 balance 40, applied transfers imply 45 (diff -5)",
+          "account 1039 balance 48, applied transfers imply 49 (diff -1)",
+          "account 1322 balance 30, applied transfers imply 40 (diff -10)",
+          "account 1674 balance 40, applied transfers imply 45 (diff -5)"
+        ]
+      }
+    ],
+    "ok": false
+  },
+  "e2e_latency_ms": {
+    "max": 192.402312,
+    "p50": 51.126764,
+    "p99": 109.85492585000001,
+    "p999": 165.807562479999
+  },
+  "drain_sec": 0.257583004,
+  "fault_log": null,
+  "cpu": {
+    "server_cpu_sec": 18.4,
+    "client_cpu_sec": 1.7462520000000001,
+    "ops": 48473,
+    "server_cpu_sec_per_million_ops": 379.5927629814536,
+    "client_cpu_sec_per_million_ops": 36.025251170754856
+  },
+  "ok": false
+}

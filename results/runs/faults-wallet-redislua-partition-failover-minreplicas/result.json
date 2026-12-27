@@ -1,0 +1,140 @@
+{
+  "config": {
+    "Design": "redislua",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.02,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "redis-partition-failover@8s+3s",
+    "Out": "results/runs/faults-wallet-redislua-partition-failover-minreplicas",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": true,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 213552,
+    "dup_ops": 4238,
+    "results": {
+      "applied": 209681,
+      "rejected": 8109
+    },
+    "elapsed_sec": 30.001535611,
+    "throughput_ops_per_sec": 7117.333333333333,
+    "latency_ms": {
+      "max": 7202.134761,
+      "p50": 2.970146,
+      "p95": 7.576854,
+      "p99": 15.113844,
+      "p999": 26.882648
+    },
+    "retries": 305
+  },
+  "check": {
+    "ops": 217790,
+    "results": {
+      "applied": 209681,
+      "rejected": 8109
+    },
+    "dup_submissions": 4238,
+    "applied_transfers": 201686,
+    "recorded_rejections": 7786,
+    "violations": [
+      {
+        "invariant": "I6 acked =\u003e durable",
+        "count": 3999,
+        "examples": [
+          "id 1099511691680 (gift 14070-\u003e100002 1) acked applied, not in final state",
+          "id 1099511691678 (gift 69333-\u003e100001 5) acked applied, not in final state",
+          "id 1099511691679 (gift 77138-\u003e100162 1) acked applied, not in final state",
+          "id 1099511691681 (gift 61950-\u003e100005 5) acked applied, not in final state",
+          "id 1099511691682 (gift 76248-\u003e109390 5) acked applied, not in final state"
+        ]
+      }
+    ],
+    "ok": false
+  },
+  "check_postgres": {
+    "ops": 217790,
+    "results": {
+      "applied": 209681,
+      "rejected": 8109
+    },
+    "dup_submissions": 4238,
+    "applied_transfers": 201686,
+    "recorded_rejections": 7786,
+    "violations": [
+      {
+        "invariant": "I6 acked =\u003e durable",
+        "count": 3999,
+        "examples": [
+          "id 1099511691680 (gift 14070-\u003e100002 1) acked applied, not in final state",
+          "id 1099511691678 (gift 69333-\u003e100001 5) acked applied, not in final state",
+          "id 1099511691679 (gift 77138-\u003e100162 1) acked applied, not in final state",
+          "id 1099511691681 (gift 61950-\u003e100005 5) acked applied, not in final state",
+          "id 1099511691682 (gift 76248-\u003e109390 5) acked applied, not in final state"
+        ]
+      }
+    ],
+    "ok": false
+  },
+  "redis_postgres_agreement": "identical",
+  "e2e_latency_ms": {
+    "max": 4866.787472,
+    "p50": 209.698319,
+    "p99": 4672.787472,
+    "p999": 4835.787472
+  },
+  "drain_sec": 2.607011674,
+  "fault_log": [
+    "t=  8.0s partition primary \u003c-\u003e replica for 3s; clients still reach the primary",
+    "t= 11.0s Sentinel-style failover to the partitioned-away replica; old primary fenced (killed)"
+  ],
+  "cpu": {
+    "server_cpu_sec": 19.94,
+    "client_cpu_sec": 7.463932,
+    "ops": 217790,
+    "server_cpu_sec_per_million_ops": 91.55608613802288,
+    "client_cpu_sec_per_million_ops": 34.27123375728913
+  },
+  "ok": false
+}

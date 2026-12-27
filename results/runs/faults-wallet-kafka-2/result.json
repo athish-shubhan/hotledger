@@ -1,0 +1,169 @@
+{
+  "config": {
+    "Design": "kafka",
+    "WriterProfile": false,
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 40000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.02,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "kill-writer@5s,zombie-writer@10s+10s,pg-restart@23s,pg-partition@29s+4s,rebalance@34s+4s",
+    "Out": "results/runs/faults-wallet-kafka-2",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 100000000000,
+      "OtherMin": 100000000000,
+      "OtherMax": 160000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 118221,
+    "dup_ops": 2412,
+    "results": {
+      "enqueued": 120633
+    },
+    "elapsed_sec": 40.00293133,
+    "throughput_ops_per_sec": 2954.775,
+    "latency_ms": {
+      "max": 101.298486,
+      "p50": 9.502654,
+      "p95": 19.611646,
+      "p99": 28.801879,
+      "p999": 50.087325
+    },
+    "retries": 0
+  },
+  "check": {
+    "ops": 120633,
+    "results": {
+      "enqueued": 120633
+    },
+    "dup_submissions": 2412,
+    "applied_transfers": 113832,
+    "recorded_rejections": 4389,
+    "violations": null,
+    "ok": true
+  },
+  "e2e_latency_ms": {
+    "max": 12553.266921,
+    "p50": 113.459268,
+    "p99": 11272.994008000007,
+    "p999": 12158.803414099993
+  },
+  "drain_sec": 0.269094142,
+  "writer_fenced_batches": 3,
+  "fault_log": [
+    "t=  5.0s kill -9 writer0 (mid-batch)",
+    "t=  8.0s writer0 restarted",
+    "t= 10.2s writer0 parked holding a fetched, unapplied batch, then SIGSTOP for 10s (past its 6s session timeout)",
+    "t= 20.3s SIGCONT + release writer0: the zombie tries to apply its stale batch",
+    "t= 23.3s postgres crashed (stop -m immediate)",
+    "t= 28.5s postgres restarted (crash recovery done)",
+    "t= 29.0s network partition clients\u003c-\u003epostgres for 4s",
+    "t= 33.0s partition healed (held bytes delivered late)",
+    "t= 34.0s added writer (rebalance)",
+    "t= 38.1s removed extra writer (rebalance)"
+  ],
+  "fault_events": [
+    {
+      "kind": "crash",
+      "what": "writer kill -9",
+      "at_ns": 1793263815670924352
+    },
+    {
+      "kind": "restart",
+      "what": "writer",
+      "at_ns": 1793263818671985294
+    },
+    {
+      "kind": "crash",
+      "what": "postgres crash",
+      "at_ns": 1793263833976953277
+    },
+    {
+      "kind": "restart",
+      "what": "postgres",
+      "at_ns": 1793263839124785375
+    },
+    {
+      "kind": "partition",
+      "what": "partition clients\u003c-\u003edatabase",
+      "at_ns": 1793263839658790496
+    },
+    {
+      "kind": "heal",
+      "what": "partition",
+      "at_ns": 1793263843659112139
+    }
+  ],
+  "recovery": [
+    {
+      "fault": "writer kill -9",
+      "at_sec": 5.014390781,
+      "client_outage_ms": 44.453996,
+      "resume_after_restart_ms": 17.49109,
+      "recover_to_90pct_ms": 0,
+      "apply_outage_ms": 4016.330364
+    },
+    {
+      "fault": "postgres crash",
+      "at_sec": 23.320419706,
+      "client_outage_ms": 43.653303,
+      "resume_after_restart_ms": 9.787953,
+      "recover_to_90pct_ms": 0,
+      "apply_outage_ms": 4016.330364
+    },
+    {
+      "fault": "partition clients\u003c-\u003edatabase",
+      "at_sec": 29.002256925,
+      "client_outage_ms": 43.653303,
+      "resume_after_restart_ms": 53.845072,
+      "recover_to_90pct_ms": 0,
+      "apply_outage_ms": 4003.390811
+    }
+  ],
+  "cpu": {
+    "server_cpu_sec": 24.86,
+    "client_cpu_sec": 4.7378160000000005,
+    "ops": 120633,
+    "server_cpu_sec_per_million_ops": 206.07959679358052,
+    "client_cpu_sec_per_million_ops": 39.274626346024725
+  },
+  "ok": true
+}

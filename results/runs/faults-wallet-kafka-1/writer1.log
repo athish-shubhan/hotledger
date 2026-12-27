@@ -1,0 +1,26 @@
+19:49:19.880632 [w1] assigned p2 from offset 0
+19:49:19.881404 [w1] assigned p5 from offset 0
+19:49:19.882036 [w1] assigned p6 from offset 0
+19:49:19.882673 [w1] assigned p1 from offset 0
+19:49:41.054878 [w1] assigned p0 from offset 1551
+19:49:41.055589 [w1] assigned p3 from offset 1480
+19:49:41.056132 [w1] assigned p4 from offset 1493
+19:49:41.056724 [w1] assigned p7 from offset 1537
+19:49:45.606316 [w1] revoked p5
+19:49:45.606333 [w1] revoked p4
+19:49:45.606335 [w1] revoked p6
+19:49:45.606337 [w1] revoked p7
+19:49:47.489861 [w1] p2 batch failed, retrying: driver: bad connection
+19:49:47.589094 [w1] p2 batch failed, retrying: read tcp 127.0.0.1:54288->127.0.0.1:15432: read: connection reset by peer
+19:49:47.777138 [w1] p2 batch failed, retrying: EOF
+19:49:48.068467 [w1] p2 batch failed, retrying: read tcp 127.0.0.1:54356->127.0.0.1:15432: read: connection reset by peer
+19:49:48.514209 [w1] p2 batch failed, retrying: read tcp 127.0.0.1:54400->127.0.0.1:15432: read: connection reset by peer
+19:49:49.801806 [w1] p2 batch failed, retrying: pq: the database system is starting up
+19:49:52.036639 [w1] p2 batch failed, retrying: pq: the database system is not yet accepting connections
+19:49:58.948917 [w1] revoked p3
+19:50:02.946100 [w1] assigned p7 from offset 13512
+19:50:05.638456 [w1] stopped: applied=75846 batches=5243 fenced=0
+19:50:05.638748 [w1] revoked p0
+19:50:05.638757 [w1] revoked p1
+19:50:05.638759 [w1] revoked p2
+19:50:05.638760 [w1] revoked p7

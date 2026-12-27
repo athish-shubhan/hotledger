@@ -1,0 +1,7 @@
+19:51:32.465518 [wx] assigned p3 from offset 10337
+19:51:32.466083 [wx] assigned p7 from offset 13697
+19:51:35.278844 [wx] p7 batch failed, retrying: context canceled
+19:51:35.294981 [wx] p3 batch failed, retrying: context canceled
+19:51:35.373349 [wx] stopped: applied=5464 batches=142 fenced=0
+19:51:35.373405 [wx] revoked p3
+19:51:35.373408 [wx] revoked p7

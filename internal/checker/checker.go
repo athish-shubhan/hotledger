@@ -8,7 +8,8 @@
 //	I3 at-most-once        no idempotency key appears twice in the system record
 //	I4 reconciliation      every balance equals initial + applied credits - applied debits
 //	                       (catches double-apply and half-applied transfers that I1 misses)
-//	I5 no phantoms         every applied transfer was issued by a client with the same src/dst/amount
+//	I5 no phantoms         every applied transfer was issued by a client with the same src/dst/amount,
+//	                       and is one a ledger may apply (model.Transfer.Validate)
 //	I6 acked => durable    a client told "applied" must find the transfer applied
 //	I7 rejected => absent  a client told "rejected" must not find it applied
 //	I8 enqueued => decided an async design must decide every request it accepted
@@ -24,6 +25,8 @@ package checker
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -69,9 +72,9 @@ func Check(l model.Layout, ops []history.Op, st model.State) Report {
 	c := &collector{m: map[string]*Violation{}}
 	r := Report{Ops: len(ops), Results: map[string]int{}}
 
-	// I2
-	for _, n := range st.Negative {
-		c.add("I2 non-negative", "%s", n)
+	// I2: once per account, however many of its slots are below zero
+	for _, id := range slices.Sorted(maps.Keys(st.Negative)) {
+		c.add("I2 non-negative", "%s", st.Negative[id])
 	}
 
 	// I3, I5 inputs
@@ -102,6 +105,9 @@ func Check(l model.Layout, ops []history.Op, st model.State) Report {
 		applied[t.ID] = t
 		expected[t.Src] -= t.Amount
 		expected[t.Dst] += t.Amount
+		if err := (model.Transfer{ID: t.ID, Src: t.Src, Dst: t.Dst, Amount: t.Amount}).Validate(); err != nil {
+			c.add("I5 no phantoms", "applied an %v", err)
+		}
 		op, ok := issued[t.ID]
 		if !ok {
 			c.add("I5 no phantoms", "id %d applied but never issued", t.ID)
@@ -110,14 +116,11 @@ func Check(l model.Layout, ops []history.Op, st model.State) Report {
 		}
 	}
 
-	// I1, I2, I4
+	// I1, I4
 	var total int64
 	for id := int64(1); id <= l.NumAccounts(); id++ {
 		bal := st.Balances[id]
 		total += bal
-		if bal < 0 {
-			c.add("I2 non-negative", "account %d balance %d", id, bal)
-		}
 		want := l.InitialBalance(id) + expected[id]
 		if bal != want {
 			c.add("I4 reconciliation", "account %d balance %d, applied transfers imply %d (diff %+d)", id, bal, want, bal-want)
@@ -173,19 +176,23 @@ func Check(l model.Layout, ops []history.Op, st model.State) Report {
 
 	// I6-I9
 	seen := map[int64]string{}
+	lost := map[int64]bool{}
 	for _, op := range ops {
 		_, isApplied := applied[op.ID]
 		switch model.ParseOutcome(op.Result) {
 		case model.Applied:
-			if !isApplied {
+			if !isApplied && !lost[op.ID] {
+				lost[op.ID] = true // counted once, however many duplicates were acknowledged
 				c.add("I6 acked => durable", "id %d (%s %d->%d %d) acked applied, not in final state", op.ID, op.Kind, op.Src, op.Dst, op.Amount)
 			}
 		case model.Rejected:
-			if isApplied {
+			if isApplied && !lost[op.ID] {
+				lost[op.ID] = true
 				c.add("I7 rejected => absent", "id %d acked rejected but applied", op.ID)
 			}
 		case model.Enqueued:
-			if !recorded[op.ID] {
+			if !recorded[op.ID] && !lost[op.ID] {
+				lost[op.ID] = true
 				c.add("I8 enqueued => decided", "id %d accepted but never decided", op.ID)
 			}
 		}

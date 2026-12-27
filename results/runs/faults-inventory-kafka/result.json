@@ -1,0 +1,148 @@
+{
+  "config": {
+    "Design": "kafka",
+    "WriterProfile": false,
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "inventory",
+      "Stock": 2000,
+      "HotStock": 20000
+    },
+    "Skew": 1.5,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 32,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.02,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "kill-writer@5s,zombie-writer@10s+10s,pg-restart@23s",
+    "Out": "results/runs/faults-inventory-kafka",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": false,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 116609,
+    "dup_ops": 2418,
+    "results": {
+      "enqueued": 119027
+    },
+    "elapsed_sec": 30.004336642,
+    "throughput_ops_per_sec": 3885.9,
+    "latency_ms": {
+      "max": 106.000002,
+      "p50": 6.757164,
+      "p95": 15.891178,
+      "p99": 24.336631,
+      "p999": 44.365778
+    },
+    "retries": 0
+  },
+  "check": {
+    "ops": 119027,
+    "results": {
+      "enqueued": 119027
+    },
+    "dup_submissions": 2418,
+    "applied_transfers": 66780,
+    "recorded_rejections": 49829,
+    "violations": null,
+    "ok": true,
+    "hot_units_sold": 40000
+  },
+  "e2e_latency_ms": {
+    "max": 12247.465088,
+    "p50": 34.945308,
+    "p99": 11153.243797879999,
+    "p999": 11907.896245736
+  },
+  "drain_sec": 0.014159288,
+  "writer_fenced_batches": 4,
+  "fault_log": [
+    "t=  5.0s kill -9 writer0 (mid-batch)",
+    "t=  8.0s writer0 restarted",
+    "t= 10.2s writer0 parked holding a fetched, unapplied batch, then SIGSTOP for 10s (past its 6s session timeout)",
+    "t= 20.3s SIGCONT + release writer0: the zombie tries to apply its stale batch",
+    "t= 23.3s postgres crashed (stop -m immediate)",
+    "t= 29.0s postgres restarted (crash recovery done)"
+  ],
+  "fault_events": [
+    {
+      "kind": "crash",
+      "what": "writer kill -9",
+      "at_ns": 1793263981353451069
+    },
+    {
+      "kind": "restart",
+      "what": "writer",
+      "at_ns": 1793263984355747456
+    },
+    {
+      "kind": "crash",
+      "what": "postgres crash",
+      "at_ns": 1793263999604747114
+    },
+    {
+      "kind": "restart",
+      "what": "postgres",
+      "at_ns": 1793264005346805943
+    }
+  ],
+  "recovery": [
+    {
+      "fault": "writer kill -9",
+      "at_sec": 5.01454351,
+      "client_outage_ms": 105.62109,
+      "resume_after_restart_ms": 13.070308,
+      "recover_to_90pct_ms": 0,
+      "apply_outage_ms": 3963.790739
+    },
+    {
+      "fault": "postgres crash",
+      "at_sec": 23.265839555,
+      "client_outage_ms": 37.523205,
+      "resume_after_restart_ms": 16.452934,
+      "recover_to_90pct_ms": 0,
+      "apply_outage_ms": 3853.907326
+    }
+  ],
+  "cpu": {
+    "server_cpu_sec": 18.12,
+    "client_cpu_sec": 3.494522,
+    "ops": 119027,
+    "server_cpu_sec_per_million_ops": 152.23436699236308,
+    "client_cpu_sec_per_million_ops": 29.35906979088778
+  },
+  "ok": true
+}

@@ -1,0 +1,18 @@
+{
+  "ops": 341598,
+  "dup_ops": 3446,
+  "results": {
+    "applied": 332648,
+    "rejected": 12396
+  },
+  "elapsed_sec": 30.003318571,
+  "throughput_ops_per_sec": 11384.6,
+  "latency_ms": {
+    "max": 49.244306,
+    "p50": 4.943765,
+    "p95": 10.558525,
+    "p99": 14.967357,
+    "p999": 24.668563
+  },
+  "retries": 0
+}

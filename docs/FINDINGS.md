@@ -19,7 +19,8 @@ balance), so a sum-of-balances check misses it; per-account reconciliation
 Kafka transactions make consume-transform-produce exactly-once inside Kafka.
 A writer whose output is a Postgres transaction is outside that boundary: if
 the offset is committed to Kafka separately, a crash between the database
-commit and the offset commit re-applies the batch. HotLedger stores the
+commit and the offset commit delivers the batch again, and something else has
+to refuse it. HotLedger stores the
 offset in the same Postgres transaction as the balances. Two more guards sit
 behind it: the transfer id is unique (a client retry can put the same command
 in the log twice), and the offset row is a fence (compare-and-set against the
@@ -31,8 +32,11 @@ applied) is caught by I4 on 526 accounts.
 A writer parked on a fetched batch and stopped past its session timeout comes
 back believing it owns partitions that were reassigned. In all five zombie runs (three wallet, one
 inventory, one auction) it tried to apply stale partition batches, and the
-offset fence rejected every one: 3 to 5 per run, 18 in all
-(`writer_fenced_batches` in `results/runs/faults-*-kafka*`). Two side
+offset fence rejected every one: 2 to 4 per run, 16 in all. (The counter
+`writer_fenced_batches` in `results/runs/faults-*-kafka*` adds up to 18: twice
+the fence refused a batch that was retried after the Postgres crash, probably
+because its commit had gone through and only the answer was lost. An earlier
+version of this text counted those two as zombies.) Two side
 observations: while the zombie is stopped *inside* a batch it holds the offset
 row lock, so the new owner waits instead of double-applying (a liveness stall,
 not a safety bug); and the first version of this fault was flaky because the
@@ -62,8 +66,10 @@ likely. Runs: `faults-wallet-redislua-restart-{1,2,3}`.
 - Partition primary from replica for 3 s, clients still writing to the
   primary, then fail over: 23,336 acknowledged transfers lost. The
   reconciler had already copied many of them to Postgres, so Redis and
-  Postgres diverged (9,950 balances differ), and Redis then let viewers spend
-  coins it had forgotten: 8 accounts negative in Postgres. The "durable" copy
+  Postgres diverged (9,950 balances differ), and Redis then let accounts spend
+  coins it had forgotten: 4 accounts negative in Postgres (three viewers and
+  one creator; the result file says `I2 x8` because the checker that wrote it
+  counted each negative account twice). The "durable" copy
   is only as correct as the fast path that decides what goes into it.
 - `min-replicas-to-write 1` with `min-replicas-max-lag 1` cut the loss to
   3,999 and no negative accounts. It bounds the window; it does not close it.
@@ -104,26 +110,42 @@ burst p99 fell to 2.4 s and 40,532 orders were refused by the hint. I11 (no
 false rejection) is what makes the shortcut safe to ship: a hint that refused
 an order while stock remained would show up as a lost sale.
 
-## 9. Under a sniping burst, the SQL designs refuse bids their bidders placed in time
+## 9. Withdrawn: "the SQL designs refuse bids placed in time"
 
-The deadline is checked against the receive time the system stamps. The SQL
-designs stamp it at the start of the transaction, after the request has
-waited for a connection and behind the hot row. In the auction-end burst
-the conditional update on Postgres refused 34,714 bids as
-`closed`, and 25,382 of them (73%) had been placed by their bidders before the
-auction's final deadline; row locking and the MySQL versions were the same
-(73-76%). Those bids queued behind the hot row (burst p99 22 to 43 s) and
-were stamped after the deadline. Redis stamps with `TIME` inside the script (its burst p99
-is 8 ms) and the single writer stamps at the API tier before the log; each
-refused about 9,300 bids as closed, of which 3 and 6 were placed in time. The
-SQL auctions also ended with fewer accepted bids (1.5k to 2.0k against 2.7k to
-3.0k) and fewer deadline extensions.
+The first version of this finding said that 25,382 of the 34,714 bids refused
+by the conditional update had been placed before the deadline, and that the
+database stamped them late because they queued behind the hot row. The number
+was real and the explanation was wrong.
 
-Every one of these runs passes the checker. Linearizability is judged against
-the receive times the system stamped (A5 only bounds them by the client's
-request interval), so a design that stamps late is correct and still unfair.
-The fix is where the time is taken: at admission, before the queue, as the
-single writer does.
+- Every SQL design takes the time at the start of the transaction or
+  statement, before it waits for the row lock. Waiting for the lock cannot
+  make the stamp late.
+- "Placed" was the time the load generator meant to send the bid. It has 128
+  workers. When the database is slow, all of them are busy and the next bid
+  waits in the generator, often until after the deadline.
+- With 128 requests in flight and one to two thousand answers a second, time
+  inside the database is around 0.1 s. The burst p50 was 11.2 s, so nearly all
+  of the wait was in the generator.
+
+Redis and the single writer looked fair because they were fast enough to keep
+the generator from falling behind. The generator now records when each request
+was due and when it was sent, and reports both. The saved runs do not have the
+second time, so they cannot say how many bids were really sent in time.
+
+Two new runs on a laptop (24 December 2026, the same burst against a local
+Postgres) can (`results/late-bids/`):
+
+| workers | refused as closed | due before the final deadline | sent before it |
+|---|---|---|---|
+| 128 | 40,777 | 31,529 | 27 |
+| 1 | 24,679 | 15,380 | 0 |
+
+The laptop was busy with other tests, so the totals mean nothing by themselves.
+The last two columns are the point: almost every bid that looked "placed in
+time" had not left the load generator yet.
+
+This was found by reading the code against the claim, not by the checker: the
+checker passed every run.
 
 ## 10. InnoDB's next-key locks turn "reserve the idempotency key" into a deadlock storm
 
@@ -157,15 +179,15 @@ the franz-go idempotent producer got `OUT_OF_ORDER_SEQUENCE_NUMBER`, bumped its
 epoch, and was then rejected with `INVALID_PRODUCER_EPOCH` on every retry;
 producers stopped making progress (32 unknown outcomes, no invariant
 violations). Apache Kafka snapshots producer state and rebuilds it from the
-log on recovery, so this is a fidelity gap of the test broker, not of the
-design. Worth re-checking against the latest kfake and, if it reproduces,
-reporting upstream to franz-go with this repro:
+log on recovery, so this was a gap in the test broker, not in the design.
+
+**Fixed in current kfake.** With the version now in `go.mod`, the same fault
+passes: the broker is killed at 10 s and restarted at 12 s, producers resume
+4.9 s after the restart, all 15,000 requests are accepted and every invariant
+holds (24 December 2026):
 
 ```bash
-./bin/hotledger broker -data /tmp/kd &      # start a persistent broker
-# produce in a loop with an idempotent producer (any franz-go client), then:
-kill -9 %1; ./bin/hotledger broker -data /tmp/kd &
-# the producer logs INVALID_PRODUCER_EPOCH and never recovers
+./bin/hotledger run -design kafka -faults kill-broker@10s -duration 30s -rate 500 -out runs/kill-broker
 ```
 
 ## 13. The escrow fast path mostly misses for withdrawals
@@ -186,7 +208,8 @@ keep balances in a dense slice indexed by the account's position in lock
 order, so the apply loop does two map lookups per transfer. On a 4,000-record
 batch at s = 2.0 it takes about 245 ns per transfer with no allocations,
 against about 900 ns, 215 allocations and 2.3 MB per batch for the first
-version (`go test -bench Plan ./internal/writer`).
+version, which is no longer in the repo (`go test -bench Plan ./internal/writer`
+runs the current one; both are in `results/profile/plan-bench.txt`).
 
 The CPU profile of a writer in a 36 s wallet run at s = 2.0
 (`results/profile/`) puts that in proportion: the writer used 3.5 CPU-seconds
@@ -199,3 +222,42 @@ commands per second at this load. On this box the design is limited by the
 producers' synchronous enqueue (the broker fsyncs every produce) and then by
 round trips per batch, not by the writer's CPU; the allocation work matters
 when batches are large, which is exactly when the writer is busy.
+
+## 15. Three ways this lab could report success it had not earned
+
+A review of the harness found these. All are fixed; the saved results predate
+the fixes.
+
+- **A system that never recovers scored a 0 ms outage.** The outage was
+  measured up to the last success, so no success at all meant no gap. It
+  happened once, in the broker `kill -9` run (finding 12). The summary now
+  says "never resumed".
+- **A fault that failed to happen still counted.** If the stop command failed,
+  or the load ended first, the run could pass. Now it fails.
+- **Lost answers were counted per submission.** A deliberate duplicate of a
+  lost transfer counted twice, so 229, 3,999 and 23,336 are upper limits.
+
+## 16. Either the offset or the unique id is enough, and now a test says so
+
+The design doc said that either protection alone stops a batch from being
+applied twice. Nothing tested it. The crash tests now turn each one off: alone,
+each survives a crash between the data and the offset, and a stale owner;
+without both, the checker reports double charges. That is the gift wallet. For
+auctions only the stale owner is tested with the fence on and off; the id check
+is part of deciding a bid and has no off switch. Moving the offset out of the
+transaction is therefore not a visible bug here, because the unique id hides
+it.
+
+## 17. The checker passed a wrong winner
+
+A review of the code found that designs 1, 2 and 5 stamped a bid before it
+waited for the lock or the log. A bid stamped after the deadline could be
+decided first and refused as `closed`, and an earlier-stamped, lower bid then
+won and extended the deadline. A2 and A8 accept this, because the two requests
+overlap. Rule A9 (after a `closed` answer the high never changes) catches it on
+a hand-written history (`auction_test.go`), and bids are now stamped in
+decision order. `pg_test.go` runs 32 bidders across ten deadlines on Postgres and finds no
+violation. The same test with the old stamping, tried once in a scratch copy on
+Postgres 16, broke A9 43 times (row lock) and 15 times (conditional update);
+that log was not saved. No client history was saved, so whether the saved auction runs
+contain the case is not known.

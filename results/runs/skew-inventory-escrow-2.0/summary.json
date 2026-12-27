@@ -1,0 +1,22 @@
+{
+  "ops": 99269,
+  "dup_ops": 950,
+  "results": {
+    "applied": 100219
+  },
+  "elapsed_sec": 30.005946939,
+  "throughput_ops_per_sec": 3306.8333333333335,
+  "latency_ms": {
+    "max": 227.463575,
+    "p50": 17.14005,
+    "p95": 36.750746,
+    "p99": 53.264965,
+    "p999": 92.206445
+  },
+  "retries": 0,
+  "design_stats": {
+    "soldout_hint_rejections": 0,
+    "withdraw_consolidations": 0,
+    "withdraw_fast_path": 99269
+  }
+}

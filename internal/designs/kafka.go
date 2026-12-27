@@ -49,7 +49,7 @@ func DecodeTransfer(val []byte) (model.Transfer, int64, error) {
 		Dst:    int64(binary.BigEndian.Uint64(val[17:])),
 		Amount: int64(binary.BigEndian.Uint64(val[25:])),
 	}
-	return t, int64(binary.BigEndian.Uint64(val[33:])), nil
+	return t, int64(binary.BigEndian.Uint64(val[33:])), t.Validate()
 }
 
 type KafkaSW struct{ cl *kgo.Client }
@@ -72,6 +72,9 @@ func NewKafkaSW(brokers []string, topic string) (*KafkaSW, error) {
 func (d *KafkaSW) Close() error { d.cl.Close(); return nil }
 
 func (d *KafkaSW) Transfer(ctx context.Context, t model.Transfer) (model.Outcome, error) {
+	if err := t.Validate(); err != nil {
+		return model.Unknown, err
+	}
 	k, v := EncodeTransfer(t, time.Now().UnixNano())
 	if err := d.cl.ProduceSync(ctx, &kgo.Record{Key: k, Value: v}).FirstErr(); err != nil {
 		return model.Unknown, err

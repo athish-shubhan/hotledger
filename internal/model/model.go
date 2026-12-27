@@ -47,6 +47,15 @@ type Transfer struct {
 	Amount int64
 }
 
+// Validate refuses a request that would move money backwards (amount <= 0) or, written as two absolute
+// balances, create it (src == dst). Every design calls it before touching its store.
+func (t Transfer) Validate() error {
+	if t.Amount <= 0 || t.Src == t.Dst {
+		return fmt.Errorf("invalid transfer %d: %d->%d amount %d", t.ID, t.Src, t.Dst, t.Amount)
+	}
+	return nil
+}
+
 // Outcome as seen by the client.
 type Outcome uint8
 
@@ -171,8 +180,7 @@ type AppliedTransfer struct {
 
 // State is a final snapshot of a design, read after the run drains.
 type State struct {
-	Balances  map[int64]int64 // summed over escrow slots
-	Negative  []string        // any slot or account below zero
+	Balances  map[int64]int64  // summed over escrow slots
+	Negative  map[int64]string // accounts with a slot or a balance below zero, with one example each
 	Transfers []AppliedTransfer
-	Extra     map[string]string // design-specific notes (e.g. log lag)
 }

@@ -1,0 +1,18 @@
+{
+  "ops": 33062,
+  "dup_ops": 672,
+  "results": {
+    "enqueued": 33702,
+    "unknown": 32
+  },
+  "elapsed_sec": 67.088309609,
+  "throughput_ops_per_sec": 1101,
+  "latency_ms": {
+    "max": 40.923366,
+    "p50": 8.367272,
+    "p95": 18.152064,
+    "p99": 26.25615,
+    "p999": 33.344659
+  },
+  "retries": 160
+}

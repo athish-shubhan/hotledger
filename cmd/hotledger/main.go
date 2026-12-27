@@ -76,7 +76,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: hotledger {run|init|broker|writer|load|check} [flags]  (see -h of each)")
+	fmt.Fprintln(os.Stderr, "usage: hotledger {run|init|broker|writer|load|reconciler|check} [flags]  (see -h of each)")
 	os.Exit(2)
 }
 
@@ -140,7 +140,8 @@ func cmdBroker(ctx context.Context, args []string) error {
 	topic := fs.String("topic", "transfers", "topic")
 	data := fs.String("data", "", "data dir for persistence (empty = in memory)")
 	fs.Parse(args)
-	opts := []kfake.Opt{kfake.Ports(*port), kfake.SeedTopics(int32(*parts), *topic, designs.BidTopic, designs.ReplyTopic), kfake.GroupMinSessionTimeout(time.Second)}
+	opts := []kfake.Opt{kfake.Ports(*port), kfake.SeedTopics(int32(*parts), *topic, designs.BidTopic, designs.ReplyTopic), kfake.GroupMinSessionTimeout(time.Second),
+		kfake.BrokerConfigs(map[string]string{"log.message.timestamp.type": "LogAppendTime"})}
 	if *data != "" {
 		// fsync every produce: with a single broker there is no replica to
 		// fall back on, so an acked record must survive kill -9.
@@ -163,7 +164,8 @@ func cmdWriter(ctx context.Context, args []string) error {
 	name := fs.String("name", "w0", "writer name for logs")
 	maxPoll := fs.Int("max-poll", 4000, "max records per poll (batch size bound)")
 	verbose := fs.Bool("v", false, "log assignments and fencing")
-	mutant := fs.String("mutant", "", "seeded bug: nodedupe")
+	mutant := fs.String("mutant", "", "seeded bugs, comma separated: nodedupe | nofence | offset-outside-txn")
+	crashAt := fs.String("crash-at", "", "exit hard at this point of the first batch: "+strings.Join(writer.CrashPoints, " | "))
 	auction := fs.Bool("auction", false, "apply bids (topic bids) and reply, instead of transfers")
 	cpuprofile := fs.String("cpuprofile", "", "write a CPU profile of this writer here")
 	var rf ruleFlags
@@ -190,7 +192,7 @@ func cmdWriter(ctx context.Context, args []string) error {
 		topic = designs.BidTopic
 	}
 	w, err := writer.New(writer.Config{Brokers: strings.Split(*brokers, ","), Topic: topic, Group: "hotledger-writers",
-		MaxPoll: *maxPoll, Name: *name, Verbose: *verbose, Mutant: *mutant, Auction: *auction, Rules: rf.rules()}, db)
+		MaxPoll: *maxPoll, Name: *name, Verbose: *verbose, Mutant: *mutant, CrashAt: *crashAt, Auction: *auction, Rules: rf.rules()}, db)
 	if err != nil {
 		return err
 	}
@@ -436,12 +438,12 @@ func cmdRun(ctx context.Context, args []string) error {
 	fs.DurationVar(&c.ReplicaLag, "replica-lag", 0, "design redislua: one-way latency on the replication link (e.g. 5ms for a cross-zone replica)")
 	fs.StringVar(&c.Brokers, "brokers", "", "design kafka: external brokers (default: start the built-in kfake broker)")
 	fs.BoolVar(&c.WriterProfile, "writer-cpuprofile", false, "design kafka: CPU-profile the first writer (writer0.pprof in -out)")
-	fs.StringVar(&c.Mutant, "mutant", "", "run a seeded bug to validate the checker: nolock | onconflict | nodedupe | snapshot")
+	fs.StringVar(&c.Mutant, "mutant", "", "run a seeded bug to validate the checker: nolock | onconflict | snapshot; design kafka: nodedupe | nofence | offset-outside-txn")
 	fs.StringVar(&c.MySQLDSN, "mysql-dsn", defaultMySQLDSN, "mysql DSN (mysql-* designs)")
 	fs.StringVar(&c.MySQLIso, "mysql-iso", "", "mysql isolation: REPEATABLE-READ (InnoDB default) | READ-COMMITTED")
 	fs.BoolVar(&c.MySQLLockingIdem, "mysql-locking-idem", false, "mysql-rowlock: lock the idempotency key with SELECT ... FOR UPDATE")
 	fs.BoolVar(&c.EscrowHint, "escrow-hint", false, "escrow: sold-out hint for accounts that are only debited (SKUs)")
-	fs.StringVar(&c.MySQLDataDir, "mysql-datadir", "/var/lib/hotledger-mysql", "mysqld data directory (bench/setup_mysql.sh)")
+	fs.StringVar(&c.MySQLDataDir, "mysql-datadir", "/var/lib/hotledger-mysql", "mysqld data directory (bench/setup.sh)")
 	fs.StringVar(&c.TBData, "tb-data", "/var/lib/hotledger-tb/0_0.tigerbeetle", "tigerbeetle data file (recreated per run)")
 	fs.IntVar(&c.AuctionPlan.N, "auctions", 200, "auction: number of auctions")
 	fs.DurationVar(&c.AuctionPlan.Hot, "auction-hot", 0, "auction: deadline of auctions 1 and 2 after the start (0 = after the run)")

@@ -1,6 +1,7 @@
-bin/
-runs/
+/bin/
+/runs/
 *.test
 results/runs/*/history.jsonl
 results/runs/*/kafka-data/
 results/runs/*/redis/
+results/runs/*/porcupine-*.html

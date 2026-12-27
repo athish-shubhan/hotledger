@@ -1,0 +1,30 @@
+{
+  "ops": 60000,
+  "dup_ops": 573,
+  "results": {
+    "applied": 19379,
+    "rejected": 41194
+  },
+  "elapsed_sec": 98.750299069,
+  "throughput_ops_per_sec": 747.4333333333333,
+  "latency_ms": {
+    "max": 68750.424283,
+    "p50": 19291.415172,
+    "p95": 64583.855965,
+    "p99": 67961.11756,
+    "p999": 68639.320857
+  },
+  "burst_latency_ms": {
+    "max": 68750.424283,
+    "p50": 27102.600451,
+    "p95": 65345.932807,
+    "p99": 68063.239147,
+    "p999": 68648.064513
+  },
+  "retries": 0,
+  "design_stats": {
+    "soldout_hint_rejections": 0,
+    "withdraw_consolidations": 41215,
+    "withdraw_fast_path": 19174
+  }
+}

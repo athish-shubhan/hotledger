@@ -1,0 +1,29 @@
+19:34:17.160339 [w1] assigned p1 from offset 0
+19:34:17.160845 [w1] assigned p2 from offset 0
+19:34:17.161463 [w1] assigned p5 from offset 0
+19:34:17.162125 [w1] assigned p6 from offset 0
+19:34:38.282559 [w1] assigned p3 from offset 233
+19:34:38.282977 [w1] assigned p4 from offset 1898
+19:34:38.283313 [w1] assigned p7 from offset 306
+19:34:38.283560 [w1] assigned p0 from offset 409
+19:34:42.856312 [w1] revoked p7
+19:34:42.856328 [w1] revoked p4
+19:34:42.856331 [w1] revoked p5
+19:34:42.856333 [w1] revoked p6
+19:34:44.756857 [w1] p1 batch failed, retrying: read tcp 127.0.0.1:39506->127.0.0.1:5432: read: connection reset by peer
+19:34:44.766995 [w1] p3 batch failed, retrying: driver: bad connection
+19:34:44.817349 [w1] p1 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:44.851134 [w1] p3 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:44.992350 [w1] p3 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:45.011803 [w1] p1 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:45.288505 [w1] p3 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:45.381103 [w1] p1 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:45.786479 [w1] p3 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:45.905669 [w1] p1 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:46.595472 [w1] p3 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:46.887825 [w1] p1 batch failed, retrying: dial tcp 127.0.0.1:5432: connect: connection refused
+19:34:51.834011 [w1] stopped: applied=4405 batches=1949 fenced=0
+19:34:51.834149 [w1] revoked p0
+19:34:51.834154 [w1] revoked p1
+19:34:51.834156 [w1] revoked p2
+19:34:51.834158 [w1] revoked p3

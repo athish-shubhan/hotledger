@@ -7,6 +7,7 @@ package reconciler
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"log"
 	"sort"
 	"strconv"
@@ -15,6 +16,8 @@ import (
 
 	"github.com/lib/pq"
 
+	"hotledger/internal/designs"
+	"hotledger/internal/model"
 	"hotledger/internal/resp"
 )
 
@@ -34,7 +37,8 @@ type entry struct {
 	// bids (t = b)
 	bid             bool
 	auc, bidder, dl int64
-	res             string
+	res             model.BidResult
+	bad             error // why the entry cannot be applied
 }
 
 func parse(v any) []entry {
@@ -58,37 +62,54 @@ func parse(v any) []entry {
 				e.enqNs = n * 1_000_000
 			}
 			fields, _ := mv[1].([]any)
-			for i := 0; i+1 < len(fields); i += 2 {
-				k, _ := fields[i].(string)
-				val, _ := fields[i+1].(string)
-				n, _ := strconv.ParseInt(val, 10, 64)
-				switch k {
-				case "id":
-					e.id = n
-				case "src":
-					e.src = n
-				case "dst":
-					e.dst = n
-				case "amt":
-					e.amt = n
-				case "ok":
-					e.ok = val == "1"
-				case "t":
-					e.bid = val == "b"
-				case "auc":
-					e.auc = n
-				case "bidder":
-					e.bidder = n
-				case "res":
-					e.res = val
-				case "dl":
-					e.dl = n
-				}
-			}
+			e.decode(fields)
 			out = append(out, e)
 		}
 	}
 	return out
+}
+
+// decode fills the entry from its field-value pairs; a missing or unreadable field marks it bad.
+func (e *entry) decode(fields []any) {
+	f := map[string]string{}
+	for i := 0; i+1 < len(fields); i += 2 {
+		k, _ := fields[i].(string)
+		f[k], _ = fields[i+1].(string)
+	}
+	num := func(k string) int64 {
+		n, err := strconv.ParseInt(f[k], 10, 64)
+		if err != nil {
+			e.bad = fmt.Errorf("field %q: %w", k, err)
+		}
+		return n
+	}
+	e.bid = f["t"] == "b"
+	e.id, e.amt = num("id"), num("amt")
+	if !e.bid {
+		e.src, e.dst, e.ok = num("src"), num("dst"), num("ok") == 1
+		return
+	}
+	e.auc, e.bidder, e.dl = num("auc"), num("bidder"), num("dl")
+	var err error
+	if e.res, err = designs.ParseBidResult(f["res"]); err != nil {
+		e.bad = err
+	}
+}
+
+// split separates transfers from bids. A bad entry is logged and left out (and still acked, or it would block
+// the stream); the run fails on the log line.
+func split(all []entry) (es, bs []entry) {
+	for _, e := range all {
+		switch {
+		case e.bad != nil:
+			log.Printf("reconciler: skipped malformed entry %s: %v", e.streamID, e.bad)
+		case e.bid:
+			bs = append(bs, e)
+		default:
+			es = append(es, e)
+		}
+	}
+	return es, bs
 }
 
 // Run applies the stream until ctx ends. It first drains its own pending
@@ -155,14 +176,7 @@ func (r *Reconciler) apply(ctx context.Context, all []entry) error {
 		return err
 	}
 	defer tx.Rollback()
-	var es, bs []entry
-	for _, e := range all {
-		if e.bid {
-			bs = append(bs, e)
-		} else {
-			es = append(es, e)
-		}
-	}
+	es, bs := split(all)
 	if len(bs) > 0 {
 		if err := applyBids(ctx, tx, bs); err != nil {
 			return err
@@ -232,14 +246,8 @@ func applyBids(ctx context.Context, tx *sql.Tx, bs []entry) error {
 	reason := make([]string, n)
 	best := map[int64]entry{}
 	for i, e := range bs {
-		f := strings.Split(e.res, "|")
-		if len(f) != 4 {
-			continue
-		}
 		id[i], auc[i], bidder[i], amt[i], enq[i], done[i] = e.id, e.auc, e.bidder, e.amt, e.enqNs, now
-		acc[i], reason[i] = f[0] == "1", f[1]
-		ts[i], _ = strconv.ParseInt(f[2], 10, 64)
-		hi[i], _ = strconv.ParseInt(f[3], 10, 64)
+		acc[i], reason[i], ts[i], hi[i] = e.res.Accepted, e.res.Reason, e.res.TsUs, e.res.High
 		if acc[i] {
 			if b, ok := best[e.auc]; !ok || e.amt > b.amt {
 				best[e.auc] = e

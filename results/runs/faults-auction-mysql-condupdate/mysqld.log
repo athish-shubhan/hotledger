@@ -1,0 +1,16 @@
+2026-10-29T08:33:41.606068Z 0 [System] [MY-010116] [Server] /usr/sbin/mysqld (mysqld 8.0.46-0ubuntu0.24.04.4) starting as process 9505
+2026-10-29T08:33:41.641351Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2026-10-29T08:33:42.330290Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2026-10-29T08:33:42.571324Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2026-10-29T08:33:42.571359Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2026-10-29T08:33:42.587715Z 0 [System] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. Version: '8.0.46-0ubuntu0.24.04.4'  socket: '/run/hotledger-mysql/mysqld.sock'  port: 3307  (Ubuntu).
+2026-10-29T08:33:53.637024Z 0 [System] [MY-010116] [Server] /usr/sbin/mysqld (mysqld 8.0.46-0ubuntu0.24.04.4) starting as process 9766
+2026-10-29T08:33:53.646106Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2026-10-29T08:33:55.431624Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2026-10-29T08:33:55.624791Z 0 [System] [MY-010229] [Server] Starting XA crash recovery...
+2026-10-29T08:33:55.636130Z 0 [System] [MY-010232] [Server] XA crash recovery finished.
+2026-10-29T08:33:55.683041Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2026-10-29T08:33:55.683075Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2026-10-29T08:33:55.707690Z 0 [System] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. Version: '8.0.46-0ubuntu0.24.04.4'  socket: '/run/hotledger-mysql/mysqld.sock'  port: 3307  (Ubuntu).
+2026-10-29T08:34:15.567402Z 0 [System] [MY-013172] [Server] Received SHUTDOWN from user <via user signal>. Shutting down mysqld (Version: 8.0.46-0ubuntu0.24.04.4).
+2026-10-29T08:34:16.362701Z 0 [System] [MY-010910] [Server] /usr/sbin/mysqld: Shutdown complete (mysqld 8.0.46-0ubuntu0.24.04.4)  (Ubuntu).

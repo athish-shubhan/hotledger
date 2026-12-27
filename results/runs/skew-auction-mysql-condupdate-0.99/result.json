@@ -1,0 +1,125 @@
+{
+  "config": {
+    "Design": "mysql-condupdate",
+    "DSN": "postgres://postgres:postgres@127.0.0.1:5432/hotledger?sslmode=disable\u0026connect_timeout=5",
+    "Layout": {
+      "Viewers": 100000,
+      "Creators": 10000,
+      "Sem": "wallet",
+      "Stock": 1000000,
+      "HotStock": 1000000
+    },
+    "Skew": 0.99,
+    "WithdrawFrac": 0.02,
+    "Duration": 30000000000,
+    "Concurrency": 64,
+    "Rate": 0,
+    "BurstSecs": 0,
+    "DupFrac": 0.01,
+    "Slots": 16,
+    "Partitions": 8,
+    "Writers": 2,
+    "Faults": "",
+    "Out": "results/runs/skew-auction-mysql-condupdate-0.99",
+    "Self": "bin/hotledger",
+    "Mutant": "",
+    "Brokers": "",
+    "ReplicaLag": 0,
+    "RedisMinReplicas": false,
+    "Auction": true,
+    "AuctionPlan": {
+      "N": 200,
+      "Hot": 90000000000,
+      "OtherMin": 90000000000,
+      "OtherMax": 150000000000,
+      "HardMax": 30000000000
+    },
+    "Rules": {
+      "Extended": true,
+      "WindowUs": 2000000,
+      "MinInc": 1,
+      "Reserve": 10
+    },
+    "Bidders": 100000,
+    "ReadFrac": 0.1,
+    "LinTimeout": 10000000000,
+    "PorcupineMaxWidth": 10,
+    "MySQLDSN": "root@tcp(127.0.0.1:3307)/hotledger?timeout=5s",
+    "MySQLIso": "",
+    "MySQLLockingIdem": false,
+    "EscrowHint": false,
+    "MySQLDataDir": "/var/lib/hotledger-mysql",
+    "TBData": "/var/lib/hotledger-tb/0_0.tigerbeetle"
+  },
+  "load": {
+    "ops": 66292,
+    "dup_ops": 585,
+    "results": {
+      "bid:applied": 9469,
+      "bid:rejected": 50665,
+      "read:ok": 6743
+    },
+    "elapsed_sec": 30.050605542,
+    "throughput_ops_per_sec": 2207.6,
+    "latency_ms": {
+      "max": 301.177823,
+      "p50": 3.633747,
+      "p95": 182.881442,
+      "p99": 213.57276,
+      "p999": 264.37996
+    },
+    "read_latency_ms": {
+      "max": 84.837217,
+      "p50": 0.592922,
+      "p95": 2.482396,
+      "p99": 4.18293,
+      "p999": 8.276923
+    },
+    "retries": 0
+  },
+  "check": {
+    "ops": 0,
+    "results": null,
+    "dup_submissions": 0,
+    "applied_transfers": 0,
+    "recorded_rejections": 0,
+    "violations": null,
+    "ok": false
+  },
+  "fault_log": null,
+  "cpu": {
+    "server_cpu_sec": 32.89,
+    "client_cpu_sec": 7.010395,
+    "ops": 66877,
+    "server_cpu_sec_per_million_ops": 491.7983761233309,
+    "client_cpu_sec_per_million_ops": 104.82520148930125
+  },
+  "auction_check": {
+    "ops": 66877,
+    "bids": 60134,
+    "reads": 6743,
+    "results": {
+      "bid:applied": 9469,
+      "bid:rejected": 50665,
+      "read:ok": 6743
+    },
+    "dup_submissions": 585,
+    "accepted_bids": 9364,
+    "recorded_rejections": 50185,
+    "closed_rejections": 0,
+    "deadline_extensions": 0,
+    "lin_auctions_checked": 200,
+    "lin_ok": 200,
+    "lin_ops_checked": 66292,
+    "lin_seconds": 0.065527685,
+    "porcupine_auctions_checked": 198,
+    "porcupine_ops_checked": 49665,
+    "porcupine_ok": 198,
+    "porcupine_timeouts": 0,
+    "porcupine_skipped_too_concurrent": 2,
+    "porcupine_seconds": 0.106354004,
+    "violations": null,
+    "ok": true
+  },
+  "ok": true
+}

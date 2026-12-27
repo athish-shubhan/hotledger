@@ -17,6 +17,9 @@ R = {}
 for p in sorted(glob.glob(os.path.join(runs_dir, "*", "result.json"))):
     R[os.path.basename(os.path.dirname(p))] = json.load(open(p))
 
+if not R:
+    sys.exit(f"no result.json under {runs_dir}; {out_dir}/SUMMARY.md left as it is")
+
 DESIGNS = ["rowlock", "mysql-rowlock", "condupdate", "mysql-condupdate", "escrow", "escrow-hint", "redislua", "kafka", "tigerbeetle"]
 LABEL = {
     "rowlock": "1 row lock, Postgres",
@@ -59,6 +62,15 @@ def violations(r):
     return "0" if not out else "; ".join(out)
 
 
+def never_resumed(x):
+    """Old results have no such field: there a run that never answered again shows as an outage of 0."""
+    return x.get("never_resumed", x["client_outage_ms"] == 0 and x["recover_to_90pct_ms"] < 0)
+
+
+def ms(x, key):
+    return "never resumed" if never_resumed(x) else f"{x.get(key) or 0:.0f}"
+
+
 def nfaults(r):
     f = g(r, "config", "Faults", default="") or ""
     return len([x for x in f.split(",") if x.strip()])
@@ -81,7 +93,49 @@ md = ["# HotLedger results", "",
       "earlier instance of the same VM type than everything else; three calibration runs on the later instance (`results/calib/`) were 4-5% "
       "slower. Design 5 is the noisiest: two identical wallet runs at s = 2.0 gave 4.0k and 5.2k ops/s (`results/profile/`), and its "
       "flash-sale burst p99 was 2.6 s in an earlier run (before its batch planning was rewritten, so not a clean repeat) and 69 ms in the final one. Differences of a few tens of percent between designs are within noise; "
-      "the 2x to 30x gaps are not.", ""]
+      "the 2x to 30x gaps are not.", "",
+      "These runs predate the fixes listed in `docs/FINDINGS.md` and the later ones to auction stamping, transfer validation and "
+      "the count of negative accounts; they were not repeated.", ""]
+
+# ---------------------------------------------------------------- headline
+def lost(prefix):
+    """Most acknowledged answers missing (I6) or never decided (I8) in any wallet fault run of a design."""
+    worst = 0
+    for k, r in R.items():
+        if k.startswith(prefix):
+            for c in (r.get("check"), r.get("check_postgres")):
+                worst = max([worst] + [v["count"] for v in (c or {}).get("violations") or [] if v["invariant"][:2] in ("I6", "I8")])
+    return worst
+
+
+points = [(d, g(R.get(f"skew-wallet-{d}-2.0"), "load", "throughput_ops_per_sec"))
+          for d in ("rowlock", "condupdate", "escrow", "kafka", "redislua", "tigerbeetle")]
+if all(x for _, x in points):
+    fig, ax = plt.subplots(figsize=(9, 4.6), facecolor="white")
+    name = {"rowlock": "row lock", "condupdate": "conditional\nupdate", "escrow": "escrow", "kafka": "single writer",
+            "redislua": "Redis Lua", "tigerbeetle": "TigerBeetle\n(reference)"}
+    for d, x in points:
+        y = lost(f"faults-wallet-{d}-")
+        color = {"redislua": "#f47230", "tigerbeetle": "#b5b5b5"}.get(d, "#257de0")
+        ax.plot(x, y, "o", color=color, ms=10, clip_on=False)
+        label = f"{name[d]}\n{x:,.0f} ops/s" + (f", {y:,} lost" if y else "")
+        ax.annotate(label, (x, y), textcoords="offset points", xytext=(0, -12 if y else 10), ha="center", va="top" if y else "bottom", fontsize=9)
+    x = dict(points)["redislua"]
+    y = lost("faults-wallet-redislua-partition-failover-minreplicas")
+    if y:
+        ax.plot(x, y, "o", mfc="white", mec="#f47230", ms=10)
+        ax.annotate(f"min-replicas-to-write 1: {y:,} lost", (x, y), textcoords="offset points", xytext=(-10, 0), ha="right", va="center", fontsize=9)
+    ax.set_xscale("log")
+    ax.set_yscale("symlog", linthresh=10)
+    ax.set_xlim(350, 40000)
+    ax.set_ylim(0, 100000)
+    ax.set_xlabel("wallet ops/s, hottest creator gets about 61% (log)")
+    ax.set_ylabel("most acknowledged answers lost in any fault run")
+    ax.set_title("The fastest Postgres-backed design is the one that forgets")
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(os.path.join(out_dir, "headline.png"), dpi=130)
+    plt.close(fig)
 
 # ---------------------------------------------------------------- skew
 fig, axes = plt.subplots(2, 3, figsize=(16, 7.5))
@@ -109,7 +163,7 @@ for ax in axes[0]:
     for h, l in zip(*ax.get_legend_handles_labels()):
         handles[l] = h
 fig.legend(list(handles.values()), list(handles.keys()), loc="lower center", ncol=5, fontsize=8, bbox_to_anchor=(0.5, -0.05))
-fig.text(0.5, -0.08, "Closed loop, 64 clients, 30 s. Kafka wallet/inventory: client latency is enqueue (broker ack), apply latency in the tables. "
+fig.text(0.5, -0.08, "Closed loop, 64 clients, 30 s. Kafka wallet/inventory: client latency is enqueue (broker ack), pre-commit apply latency in the tables. "
          "Auction clients wait for the decision in every design.", ha="center", fontsize=8)
 fig.tight_layout()
 fig.savefig(os.path.join(out_dir, "throughput_vs_skew.png"), dpi=130, bbox_inches="tight")
@@ -124,7 +178,7 @@ for sem in SEMS:
             "inventory": "purchases over 10,000 SKUs, stock never runs out (pure bounded-decrement contention)",
             "auction": "bids (90%) and reads (10%) over 200 auctions, deadlines after the run"}[sem]
     md += [f"## {SEMTITLE[sem].capitalize()} vs skew (closed loop, 64 clients, 30 s, 1% duplicate submissions)", "", what + ".", "",
-           "| design | Zipf s | hottest key share | ops/s | p50 ms | p99 ms | apply p99 ms (async) | CPU s / M ops | violations |",
+           "| design | Zipf s | hottest key share | ops/s | p50 ms | p99 ms | apply p99 ms, pre-commit (async) | CPU s / M ops | violations |",
            "|---|---|---|---|---|---|---|---|---|"]
     for d in have:
         for s in SKEWS:
@@ -160,16 +214,16 @@ for sem in SEMS:
         continue
     what = {"wallet": "LIVE Match end: 500 ops/s for 20 s, then 5,000 ops/s for 10 s of gifts to the two battling creators.",
             "inventory": "Flash sale: 500 ops/s for 20 s, then 5,000 ops/s for 10 s of orders for two SKUs with 10,000 units each, which sell out during the burst.",
-            "auction": "Auction end: 500 ops/s for 20 s, then 5,000 ops/s for 10 s of bids on the two hot auctions, which close at 22 s (Extended mode: a bid in the last 2 s extends to ts + 2 s, at most 6 s past the deadline). 'Placed' is the bid's due time on the client: a bid placed before the deadline but stamped after it lost to queueing, not to the bidder."}[sem]
-    md += [f"## {SEMTITLE[sem].capitalize()}: 10x burst (open loop)", "", what + " Latency is measured from each request's due time.", ""]
+            "auction": "Auction end: 500 ops/s for 20 s, then 5,000 ops/s for 10 s of bids on the two hot auctions, which close at 22 s (Extended mode: a bid in the last 2 s extends to ts + 2 s, at most 6 s past the deadline). 'Due' is when the load generator meant to send the bid. It has 128 workers, so with a slow design a bid waits in the generator and may be sent after the deadline: the column does not show that the design was unfair. 'Sent' is when it really left; the saved runs did not record it."}[sem]
+    md += [f"## {SEMTITLE[sem].capitalize()}: 10x burst (open loop)", "", what + " Latency is measured from each request's due time, so it includes waiting inside the load generator.", ""]
     if sem == "auction":
-        md += ["| design | burst p50 ms | burst p99 ms | overall p99 ms | accepted | closed rejections | of which placed before the final deadline | extensions | CPU s / M ops | violations |",
-               "|---|---|---|---|---|---|---|---|---|---|"]
+        md += ["| design | burst p50 ms | burst p99 ms | overall p99 ms | accepted | closed rejections | due before the final deadline | sent before it | extensions | CPU s / M ops | violations |",
+               "|---|---|---|---|---|---|---|---|---|---|---|"]
     elif sem == "inventory":
-        md += ["| design | burst p50 ms | burst p99 ms | overall p99 ms | units sold (hot SKUs) | rejections | apply p99 ms (async) | CPU s / M ops | violations |",
+        md += ["| design | burst p50 ms | burst p99 ms | overall p99 ms | units sold (hot SKUs) | rejections | apply p99 ms, pre-commit (async) | CPU s / M ops | violations |",
                "|---|---|---|---|---|---|---|---|---|"]
     else:
-        md += ["| design | burst p50 ms | burst p99 ms | overall p99 ms | apply p99 ms (async) | CPU s / M ops | violations |",
+        md += ["| design | burst p50 ms | burst p99 ms | overall p99 ms | apply p99 ms, pre-commit (async) | CPU s / M ops | violations |",
                "|---|---|---|---|---|---|---|"]
     for d in names:
         r = R[f"burst-{sem}-{d}"]
@@ -178,7 +232,7 @@ for sem in SEMS:
         if sem == "auction":
             ac = r.get("auction_check") or {}
             md.append(f"| {LABEL[d]} | {fmt(b50)} | {fmt(b99)} | {fmt(o99)} | {ac.get('accepted_bids', '')} | {ac.get('closed_rejections', '')} | "
-                      f"{ac.get('closed_but_sent_before_deadline', '')} | {ac.get('deadline_extensions', '')} | {cpu(r)} | {violations(r)} |")
+                      f"{ac.get('closed_due_in_time', ac.get('closed_but_sent_before_deadline', ''))} | {ac.get('closed_sent_in_time', 'not recorded')} | {ac.get('deadline_extensions', '')} | {cpu(r)} | {violations(r)} |")
         elif sem == "inventory":
             ck = r.get("check") or {}
             sold = f"{ck.get('hot_units_sold', 0):,} of {ck.get('hot_units_sold', 0) + ck.get('hot_units_left', 0):,}"
@@ -206,11 +260,13 @@ if fr:
         res = ck.get("results") or {}
         unknown = sum(v for kk, v in res.items() if kk.endswith("unknown"))
         rec = [x for x in (r.get("recovery") or []) if "partition" not in x["fault"]]
-        outage = "; ".join(f"{x['client_outage_ms']:.0f}" for x in rec)
-        resume = "; ".join(f"{x.get('resume_after_restart_ms', 0):.0f}" for x in rec)
+        outage = "; ".join(ms(x, "client_outage_ms") for x in rec)
+        resume = "; ".join(ms(x, "resume_after_restart_ms") for x in rec)
         md.append(f"| {k.replace('faults-', '')} | {g(r,'config','Faults')} | {ck.get('ops', 0):,} | {ck.get('dup_submissions', 0):,} | "
                   f"{g(r,'load','retries', default=0):,} | {unknown} | {outage} | {resume} | {violations(r)} |")
     md.append("")
+    if any(v["invariant"].startswith("I2") for r in fr.values() for v in (r.get("check_postgres") or {}).get("violations") or []):
+        md += ["The saved I2 count lists each negative account twice (its slot and its balance): `I2 x8` is 4 accounts.", ""]
 
     # recovery summary per design (crash faults only)
     md += ["### Recovery after a crash (median over runs)", "",
@@ -227,8 +283,11 @@ if fr:
                 continue
             groups.setdefault((d, x["fault"]), []).append(x)
     for (d, f), xs in sorted(groups.items(), key=lambda kv: (DESIGNS.index(kv[0][0]) if kv[0][0] in DESIGNS else 99, kv[0][1])):
-        med = lambda key: statistics.median([x.get(key, 0) or 0 for x in xs])
-        md.append(f"| {LABEL.get(d, d)} | {f} | {len(xs)} | {med('client_outage_ms'):.0f} | {med('resume_after_restart_ms'):.0f} | {med('recover_to_90pct_ms'):.0f} |")
+        if any(never_resumed(x) for x in xs):
+            med = lambda key: "never resumed"
+        else:
+            med = lambda key: f"{statistics.median([x.get(key, 0) or 0 for x in xs]):.0f}"
+        md.append(f"| {LABEL.get(d, d)} | {f} | {len(xs)} | {med('client_outage_ms')} | {med('resume_after_restart_ms')} | {med('recover_to_90pct_ms')} |")
     md.append("")
 
 # ---------------------------------------------------------------- innodb

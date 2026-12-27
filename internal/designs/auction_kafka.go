@@ -18,10 +18,11 @@ import (
 // Design 5 for auctions: single writer per auction over Kafka, with replies.
 //
 // A bidder needs to know at once whether the bid stands, so unlike the
-// wallet ("enqueued") this client waits. The API tier stamps the receive
-// time, produces the bid to `bids` keyed by auction (one writer applies every
-// bid of an auction, in log order), and waits for the writer's decision on
-// `bid-replies`. The writer replies after its Postgres commit; if it dies in
+// wallet ("enqueued") this client waits. The API tier produces the bid to
+// `bids` keyed by auction (one writer applies every bid of an auction, in log
+// order), and waits for the writer's decision on `bid-replies`. The receive
+// time is the broker's append time (the topic must use LogAppendTime): it
+// follows log order, so stamps follow decision order. The writer replies after its Postgres commit; if it dies in
 // between, the client times out and resends the same bid id, the writer finds
 // the id already decided and replies with the recorded decision. Reads go to
 // Postgres, where the writer's commits are.
@@ -29,25 +30,24 @@ import (
 const (
 	BidTopic   = "bids"
 	ReplyTopic = "bid-replies"
-	bidRecSize = 48
+	bidRecSize = 40
 	replySize  = 26
 )
 
-func EncodeBid(b model.Bid, tsUs, enqNs int64) (key, val []byte) {
+func EncodeBid(b model.Bid, enqNs int64) (key, val []byte) {
 	key = binary.BigEndian.AppendUint64(nil, uint64(b.Auction))
 	val = make([]byte, bidRecSize)
 	binary.BigEndian.PutUint64(val[0:], uint64(b.ID))
 	binary.BigEndian.PutUint64(val[8:], uint64(b.Auction))
 	binary.BigEndian.PutUint64(val[16:], uint64(b.Bidder))
 	binary.BigEndian.PutUint64(val[24:], uint64(b.Amount))
-	binary.BigEndian.PutUint64(val[32:], uint64(tsUs))
-	binary.BigEndian.PutUint64(val[40:], uint64(enqNs))
+	binary.BigEndian.PutUint64(val[32:], uint64(enqNs))
 	return key, val
 }
 
-func DecodeBid(val []byte) (b model.Bid, tsUs, enqNs int64, err error) {
+func DecodeBid(val []byte) (b model.Bid, enqNs int64, err error) {
 	if len(val) != bidRecSize {
-		return b, 0, 0, errors.New("bad bid record size")
+		return b, 0, errors.New("bad bid record size")
 	}
 	b = model.Bid{
 		ID:      int64(binary.BigEndian.Uint64(val[0:])),
@@ -55,7 +55,7 @@ func DecodeBid(val []byte) (b model.Bid, tsUs, enqNs int64, err error) {
 		Bidder:  int64(binary.BigEndian.Uint64(val[16:])),
 		Amount:  int64(binary.BigEndian.Uint64(val[24:])),
 	}
-	return b, int64(binary.BigEndian.Uint64(val[32:])), int64(binary.BigEndian.Uint64(val[40:])), nil
+	return b, int64(binary.BigEndian.Uint64(val[32:])), nil
 }
 
 func reasonCode(r string) byte {
@@ -164,7 +164,6 @@ func (d *AuctionKafka) Read(ctx context.Context, a int64) (model.AuctionState, e
 }
 
 func (d *AuctionKafka) Bid(ctx context.Context, b model.Bid) (model.BidResult, error) {
-	now := time.Now()
 	ch := make(chan model.BidResult, 1)
 	d.mu.Lock()
 	d.waiters[b.ID] = append(d.waiters[b.ID], ch)
@@ -185,7 +184,7 @@ func (d *AuctionKafka) Bid(ctx context.Context, b model.Bid) (model.BidResult, e
 		}
 		d.mu.Unlock()
 	}
-	k, v := EncodeBid(b, now.UnixMicro(), now.UnixNano())
+	k, v := EncodeBid(b, time.Now().UnixNano())
 	if err := d.prod.ProduceSync(ctx, &kgo.Record{Key: k, Value: v}).FirstErr(); err != nil {
 		unregister()
 		return model.BidResult{}, err

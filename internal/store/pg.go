@@ -30,7 +30,7 @@ CREATE TABLE transfers (
   amount  bigint NOT NULL,
   applied boolean NOT NULL,     -- false = recorded rejection (insufficient funds)
   enq_ns  bigint,               -- async designs: client enqueue time
-  done_ns bigint                -- async designs: apply commit time
+  done_ns bigint                -- async designs: when the apply transaction built its rows, before commit
 );
 CREATE TABLE partition_offsets (
   part        int PRIMARY KEY,
@@ -119,7 +119,7 @@ func Init(ctx context.Context, db *sql.DB, l model.Layout, slots, partitions int
 
 // Snapshot reads the final state.
 func Snapshot(ctx context.Context, db *sql.DB) (model.State, error) {
-	st := model.State{Balances: map[int64]int64{}, Extra: map[string]string{}}
+	st := model.State{Balances: map[int64]int64{}, Negative: map[int64]string{}}
 	rows, err := db.QueryContext(ctx, `SELECT id, slot, balance FROM accounts`)
 	if err != nil {
 		return st, err
@@ -132,7 +132,7 @@ func Snapshot(ctx context.Context, db *sql.DB) (model.State, error) {
 		}
 		st.Balances[id] += bal
 		if bal < 0 {
-			st.Negative = append(st.Negative, fmt.Sprintf("account %d slot %d balance %d", id, slot, bal))
+			st.Negative[id] = fmt.Sprintf("account %d slot %d balance %d", id, slot, bal)
 		}
 	}
 	if err := rows.Err(); err != nil {

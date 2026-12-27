@@ -47,6 +47,9 @@ func NewTigerBeetle(addrs []string) (*TigerBeetle, error) {
 func (d *TigerBeetle) Close() error { d.c.Close(); return nil }
 
 func (d *TigerBeetle) Transfer(ctx context.Context, t model.Transfer) (model.Outcome, error) {
+	if err := t.Validate(); err != nil {
+		return model.Unknown, err
+	}
 	type res struct {
 		r   []tb.CreateTransferResult
 		err error
@@ -166,7 +169,7 @@ func u128(v tb.Uint128) int64 { return v.BigInt().Int64() }
 
 // SnapshotTigerBeetle reads every account balance and every workload transfer.
 func SnapshotTigerBeetle(addrs []string, l model.Layout) (model.State, error) {
-	st := model.State{Balances: map[int64]int64{}, Extra: map[string]string{}}
+	st := model.State{Balances: map[int64]int64{}, Negative: map[int64]string{}}
 	c, err := tb.NewClient(tb.ToUint128(0), addrs)
 	if err != nil {
 		return st, err
@@ -187,7 +190,7 @@ func SnapshotTigerBeetle(addrs []string, l model.Layout) (model.State, error) {
 			b := u128(a.CreditsPosted) - u128(a.DebitsPosted)
 			st.Balances[id] = b
 			if b < 0 {
-				st.Negative = append(st.Negative, fmt.Sprintf("account %d balance %d", id, b))
+				st.Negative[id] = fmt.Sprintf("account %d balance %d", id, b)
 			}
 		}
 	}

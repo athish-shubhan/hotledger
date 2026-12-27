@@ -2,6 +2,7 @@ package writer
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"time"
 
@@ -11,6 +12,35 @@ import (
 	"hotledger/internal/designs"
 	"hotledger/internal/model"
 )
+
+type bcmd struct {
+	b         model.Bid
+	ts, enqNs int64
+}
+
+// appendTimeUs is the bid's receive time: the broker's append time. A client-stamped record would be decided
+// out of stamp order, so a topic without LogAppendTime is never applied: the batch is retried.
+func appendTimeUs(r *kgo.Record) (int64, error) {
+	if r.Attrs.TimestampType() != 1 {
+		return 0, fmt.Errorf("topic %s: message.timestamp.type is not LogAppendTime", r.Topic)
+	}
+	return r.Timestamp.UnixMicro(), nil
+}
+
+// decideBids applies the bids in log order to st and reports which auctions changed.
+func decideBids(rules model.AuctionRules, st map[int64]model.AuctionState, cmds []bcmd) ([]model.BidResult, map[int64]bool) {
+	results := make([]model.BidResult, len(cmds))
+	changed := map[int64]bool{}
+	for i, c := range cmds {
+		res, ns := rules.Decide(st[c.b.Auction], c.b, c.ts)
+		if res.Accepted {
+			st[c.b.Auction] = ns
+			changed[c.b.Auction] = true
+		}
+		results[i] = res
+	}
+	return results, changed
+}
 
 // applyBidBatch is applyBatch for the auction semantics: the same offset
 // fence and transactional offset, with bids decided in log order by
@@ -35,6 +65,9 @@ func (w *Writer) applyBidBatch(ctx context.Context, p int32, recs []*kgo.Record)
 	if err := tx.QueryRowContext(ctx, `SELECT next_offset FROM partition_offsets WHERE part = $1 FOR UPDATE`, p).Scan(&stored); err != nil {
 		return err
 	}
+	if w.mutant("nofence") {
+		stored = expect // trust the offset this writer remembers
+	}
 	if stored != expect {
 		tx.Rollback()
 		w.fenced.Add(1)
@@ -48,10 +81,7 @@ func (w *Writer) applyBidBatch(ctx context.Context, p int32, recs []*kgo.Record)
 		return errFenced
 	}
 
-	type bcmd struct {
-		b         model.Bid
-		ts, enqNs int64
-	}
+	w.reached(CrashAfterFence)
 	var cmds []bcmd
 	var replyIDs []int64 // every bid id in the batch, for replies
 	seen := map[int64]bool{}
@@ -61,9 +91,14 @@ func (w *Writer) applyBidBatch(ctx context.Context, p int32, recs []*kgo.Record)
 			continue
 		}
 		last = r.Offset
-		b, ts, enq, err := designs.DecodeBid(r.Value)
+		b, enq, err := designs.DecodeBid(r.Value)
 		if err != nil {
+			skipped(r, err)
 			continue
+		}
+		ts, err := appendTimeUs(r)
+		if err != nil {
+			return err
 		}
 		replyIDs = append(replyIDs, b.ID)
 		if seen[b.ID] {
@@ -137,14 +172,10 @@ func (w *Writer) applyBidBatch(ctx context.Context, p int32, recs []*kgo.Record)
 		bid, auc, bidder, amt, ts, hi, enq, done := make([]int64, n), make([]int64, n), make([]int64, n), make([]int64, n), make([]int64, n), make([]int64, n), make([]int64, n), make([]int64, n)
 		acc := make([]bool, n)
 		reason := make([]string, n)
-		changed := map[int64]bool{}
 		now := time.Now().UnixNano()
+		results, changed := decideBids(w.cfg.Rules, st, cmds)
 		for i, c := range cmds {
-			res, ns := w.cfg.Rules.Decide(st[c.b.Auction], c.b, c.ts)
-			if res.Accepted {
-				st[c.b.Auction] = ns
-				changed[c.b.Auction] = true
-			}
+			res := results[i]
 			decided[c.b.ID] = res
 			bid[i], auc[i], bidder[i], amt[i], acc[i], reason[i], ts[i], hi[i], enq[i], done[i] =
 				c.b.ID, c.b.Auction, c.b.Bidder, c.b.Amount, res.Accepted, res.Reason, res.TsUs, res.High, c.enqNs, now
@@ -163,18 +194,18 @@ func (w *Writer) applyBidBatch(ctx context.Context, p int32, recs []*kgo.Record)
 				return err
 			}
 		}
+		w.reached(CrashAfterBalance)
 		if _, err := tx.ExecContext(ctx, `INSERT INTO bids (id, auction, bidder, amount, accepted, reason, ts_us, high_after, enq_ns, done_ns)
 			SELECT * FROM unnest($1::bigint[], $2::bigint[], $3::bigint[], $4::bigint[], $5::boolean[], $6::text[], $7::bigint[], $8::bigint[], $9::bigint[], $10::bigint[])`,
 			pq.Array(bid), pq.Array(auc), pq.Array(bidder), pq.Array(amt), pq.Array(acc), pq.Array(reason), pq.Array(ts), pq.Array(hi), pq.Array(enq), pq.Array(done)); err != nil {
 			return err
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE partition_offsets SET next_offset = $2 WHERE part = $1`, p, last+1); err != nil {
+	w.reached(CrashAfterRecord)
+	if err := w.moveOffset(ctx, tx, p, last+1); err != nil {
 		return err
 	}
-	if err := tx.Commit(); err != nil {
-		return err
-	}
+	w.reached(CrashAfterCommit)
 	w.mu.Lock()
 	if _, ok := w.next[p]; ok {
 		w.next[p] = last + 1

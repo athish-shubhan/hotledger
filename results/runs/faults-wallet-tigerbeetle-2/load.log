@@ -1,0 +1,3 @@
+warning(message_bus): 306594311741984570879937623734116878689: on_recv: from=vsr.Peer{ .replica = 0 } error.ConnectionResetByPeer
+warning(message_bus): 306594311741984570879937623734116878689: on_recv: from=vsr.Peer{ .replica = 0 } error.ConnectionResetByPeer
+warning(message_bus): 306594311741984570879937623734116878689: on_recv: from=vsr.Peer{ .replica = 0 } error.ConnectionResetByPeer

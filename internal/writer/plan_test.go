@@ -2,7 +2,6 @@ package writer
 
 import (
 	"math/rand/v2"
-	"sort"
 	"testing"
 
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -94,65 +93,6 @@ func BenchmarkPlan(b *testing.B) {
 			p.setBalance(id, bal0[id])
 		}
 		p.apply(1)
-	}
-	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/4000, "ns/transfer")
-}
-
-// naivePlan is the first version of the same work: fresh maps and slices per
-// batch, balances in a map. Kept as the benchmark baseline.
-func naivePlan(recs []*kgo.Record, bal0 map[int64]int64) int {
-	var cmds []cmd
-	seen := map[int64]bool{}
-	for _, r := range recs {
-		t, enq, err := designs.DecodeTransfer(r.Value)
-		if err != nil || seen[t.ID] {
-			continue
-		}
-		seen[t.ID] = true
-		cmds = append(cmds, cmd{t, enq})
-	}
-	touched := map[int64]bool{}
-	for _, c := range cmds {
-		touched[c.t.Src], touched[c.t.Dst] = true, true
-	}
-	accts := make([]int64, 0, len(touched))
-	for id := range touched {
-		accts = append(accts, id)
-	}
-	sort.Slice(accts, func(i, j int) bool { return accts[i] < accts[j] })
-	bal := make(map[int64]int64, len(accts))
-	for _, id := range accts {
-		bal[id] = bal0[id]
-	}
-	changed := map[int64]bool{}
-	n := len(cmds)
-	tid, tsrc, tdst, tamt, tenq, tdone := make([]int64, n), make([]int64, n), make([]int64, n), make([]int64, n), make([]int64, n), make([]int64, n)
-	tok := make([]bool, n)
-	for i, c := range cmds {
-		t := c.t
-		ok := bal[t.Src] >= t.Amount
-		if ok {
-			bal[t.Src] -= t.Amount
-			bal[t.Dst] += t.Amount
-			changed[t.Src], changed[t.Dst] = true, true
-		}
-		tid[i], tsrc[i], tdst[i], tamt[i], tok[i], tenq[i], tdone[i] = t.ID, t.Src, t.Dst, t.Amount, ok, c.enqNs, 1
-	}
-	var uid, ub []int64
-	for _, id := range accts {
-		if changed[id] {
-			uid, ub = append(uid, id), append(ub, bal[id])
-		}
-	}
-	return len(uid) + len(tid) + len(tsrc) + len(tdst) + len(tamt) + len(tenq) + len(tdone) + len(tok) + len(ub)
-}
-
-func BenchmarkPlanNaive(b *testing.B) {
-	recs, bal0 := batch(4000, 2.0, 40, 3)
-	b.ReportAllocs()
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
-		naivePlan(recs, bal0)
 	}
 	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/4000, "ns/transfer")
 }

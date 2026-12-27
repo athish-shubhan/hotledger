@@ -1,0 +1,23 @@
+{
+  "ops": 37651,
+  "dup_ops": 727,
+  "results": {
+    "applied": 36204,
+    "rejected": 2174
+  },
+  "elapsed_sec": 30.065856,
+  "throughput_ops_per_sec": 1254,
+  "latency_ms": {
+    "max": 4426.995798,
+    "p50": 9.579372,
+    "p95": 58.175249,
+    "p99": 219.165266,
+    "p999": 4005.323333
+  },
+  "retries": 278,
+  "design_stats": {
+    "soldout_hint_rejections": 0,
+    "withdraw_consolidations": 2237,
+    "withdraw_fast_path": 35465
+  }
+}

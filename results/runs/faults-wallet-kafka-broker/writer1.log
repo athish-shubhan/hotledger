@@ -1,0 +1,20 @@
+19:51:39.262914 [w1] assigned p4 from offset 0
+19:51:39.263850 [w1] assigned p7 from offset 0
+19:51:39.264279 [w1] assigned p0 from offset 0
+19:51:39.264667 [w1] assigned p3 from offset 0
+19:51:54.089458 [w1] lost p0
+19:51:54.089488 [w1] lost p3
+19:51:54.089489 [w1] lost p4
+19:51:54.089491 [w1] lost p7
+19:51:54.089521 [w1] fetch error /0: unable to join group session: unable to dial: dial tcp 127.0.0.1:9092: connect: connection refused
+19:51:54.625853 [w1] fetch error /0: unable to join group session: unable to dial: dial tcp 127.0.0.1:9092: connect: connection refused
+19:51:55.058080 [w1] fetch error /0: unable to join group session: unable to dial: dial tcp 127.0.0.1:9092: connect: connection refused
+19:51:57.097417 [w1] assigned p4 from offset 4202
+19:51:57.097801 [w1] assigned p5 from offset 4063
+19:51:57.098504 [w1] assigned p6 from offset 4114
+19:51:57.098899 [w1] assigned p7 from offset 4320
+19:52:51.242704 [w1] stopped: applied=16718 batches=1679 fenced=0
+19:52:51.246987 [w1] revoked p4
+19:52:51.247043 [w1] revoked p5
+19:52:51.247046 [w1] revoked p6
+19:52:51.247048 [w1] revoked p7
